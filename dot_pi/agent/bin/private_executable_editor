@@ -1,0 +1,12 @@
+#!/bin/sh
+if [ "$#" -lt 2 ]; then
+  printf 'Usage: editor preferred fallback [file ...]\n' >&2
+  exit 64
+fi
+preferred=$1
+fallback=$2
+shift 2
+if command -v "$preferred" >/dev/null 2>&1; then
+  exec "$preferred" "$@"
+fi
+exec "$fallback" "$@"
