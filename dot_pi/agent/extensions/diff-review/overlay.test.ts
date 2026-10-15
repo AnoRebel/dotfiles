@@ -1,4 +1,8 @@
 import { test, expect } from 'bun:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { sdk, tui } from '../../tests/preload.ts';
 const { discoverAndLoadExtensions } = sdk;
 const { visibleWidth } = tui;
@@ -6,40 +10,94 @@ const { visibleWidth } = tui;
 const loaded = await discoverAndLoadExtensions([`${import.meta.dir}/index.ts`], '/tmp', '/tmp/pi-diff-loader-only');
 expect(loaded.errors).toEqual([]);
 const command = loaded.extensions[0].commands.get('diff')!;
+const theme = { fg: (_color: string, text: string) => text };
 
-test('real extension overlay fits wide, narrow and tiny terminals and releases its interaction', async () => {
-  const terminal = { columns: 200, rows: 24 };
+function repository() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-diff-ui-'));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir });
+  git('init', '-q');
+  for (let i = 0; i < 14; i++) fs.writeFileSync(path.join(dir, `file-${String(i).padStart(2, '0')}.txt`), 'before\n');
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'initial');
+  for (let i = 0; i < 14; i++) fs.writeFileSync(path.join(dir, `file-${String(i).padStart(2, '0')}.txt`),
+    Array.from({ length: 60 }, (_, line) => `file ${i} line ${line} 界🙂e\u0301`).join('\n') + '\n');
+  return dir;
+}
+
+test('file list and detail scroll independently; clicking a file/hunk can ask an explicit follow-up', async () => {
+  const dir = repository();
+  const terminal = { columns: 200, rows: 40 };
+  const sent: { content: string; options: unknown }[] = [];
+  loaded.runtime.sendUserMessage = (content: string, options: unknown) => { sent.push({ content, options }); };
   let finishes = 0;
-  const ctx: any = {
-    hasUI: true, mode: 'tui', cwd: '/tmp',
-    ui: { custom: async (factory: any, options: any) => {
-      const view = factory({ terminal, requestRender() {} }, { fg: (_color: string, text: string) => text }, {}, () => { finishes++; });
-      try {
-        await view.refresh(); // A non-repository error still renders safely.
-        expect(options.overlay).toBe(true);
-        expect(options.overlayOptions()).toMatchObject({ anchor: 'right-center', width: 90 });
-        // Include wide and combining characters in the real rendering path.
-        view.lines = ['Unstaged changes', '+界🙂e\u0301'.repeat(100), ...Array.from({ length: 100 }, (_, i) => `+line ${i}`)];
-        for (const width of [90, 78, 20, 4, 1]) {
-          terminal.columns = width + 2;
-          for (const line of view.render(width)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-          expect(view.render(width).length).toBeLessThanOrEqual(terminal.rows - 2);
-        }
-        terminal.columns = 80;
-        expect(options.overlayOptions()).toMatchObject({ anchor: 'center', width: 78 });
-        view.handleInput('\u001b[F'); // End
-        expect(view.render(78).join('\n')).toContain('line 99');
-        view.handleInput('\u001b[H'); // Home
-        expect(view.render(78).join('\n')).toContain('Unstaged changes');
-        terminal.rows = 3;
-        expect(view.render(78)).toHaveLength(1);
-        view.handleInput('\u001b');
-        view.handleInput('\u001b');
-        expect(finishes).toBe(1);
-      } finally { view.dispose(); }
-    } },
-  };
-  await command.handler('', ctx);
+  try {
+    await command.handler('', { hasUI: true, mode: 'tui', cwd: dir, ui: {
+      input: async (title: string) => { expect(title).toContain('file-01.txt'); return 'Why was this condition changed?'; },
+      custom: async (factory: any, options: any) => {
+        let result: any;
+        const view = factory({ terminal, requestRender() {} }, theme, {}, (target: any) => { finishes++; result = target; });
+        try {
+          await view.refresh();
+          let lines = view.render(96);
+          expect(lines[1]).toContain('14 files');
+          expect(lines.slice(3, 11).join('\n')).toContain('file-00.txt');
+          expect(options.overlay).toBe(true);
+          expect(options.overlayOptions().anchor).toBe('right-center');
+          const mouse = (y: number, x = 3) => ({ type: 'press', button: 'left', x, y, screenX: x, screenY: y,
+            width: 96, height: 38, shift: false, alt: false, ctrl: false });
+          view.handleMouse(mouse(4));
+          expect(view.selected).toBe(1);
+          await view.select(1);
+          lines = view.render(96);
+          expect(lines.join('\n')).toContain('+file 1 line');
+          view.handleMouse({ ...mouse(4), type: 'wheel', wheelDelta: 4 });
+          view.render(96);
+          expect(view.fileTop).toBeGreaterThan(0);
+          expect(view.selected).toBe(1);
+          const oldTop = view.top;
+          view.handleMouse({ ...mouse(view.layout.diffStart), type: 'wheel', wheelDelta: 5 });
+          view.render(96);
+          expect(view.top).toBeGreaterThan(oldTop);
+          view.top = 0;
+          view.render(96);
+          const hunk = view.lines.findIndex((line: string) => line.startsWith('@@'));
+          view.handleMouse(mouse(view.layout.diffStart + hunk));
+          expect(view.hunk).toContain('@@');
+          expect(sent).toHaveLength(0);
+          for (const width of [96, 78, 20, 12, 4, 1]) {
+            terminal.columns = width + 2;
+            const rendered = view.render(width);
+            expect(rendered.length).toBeLessThanOrEqual(terminal.rows - 2);
+            for (const line of rendered) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+          }
+          terminal.columns = 80;
+          expect(options.overlayOptions()).toMatchObject({ anchor: 'center', width: 78 });
+          view.render(78);
+          const askResult = view.handleMouse(mouse(view.layout.titleRow, 74));
+          expect(askResult?.focus).not.toBe(true);
+          view.handleInput('\u001b');
+          expect(finishes).toBe(1);
+          return result;
+        } finally { view.dispose(); }
+      },
+    } } as any);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].content).toContain('file-01.txt');
+    expect(sent[0].content).toContain('@@');
+    expect(sent[0].content).toContain('Why was this condition changed?');
+    expect(sent[0].content).toContain('do not modify files');
+    expect(sent[0].content).not.toContain('+file 1 line');
+    expect(sent[0].options).toEqual({ deliverAs: 'followUp' });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cancelling an Ask question sends no message', async () => {
+  let sent = false;
+  loaded.runtime.sendUserMessage = () => { sent = true; };
+  await command.handler('', { hasUI: true, mode: 'tui', cwd: '/tmp', ui: {
+    custom: async () => ({ path: 'file.txt' }), input: async () => undefined,
+  } } as any);
+  expect(sent).toBe(false);
 });
 
 test('headless mode does not open a terminal interaction', async () => {

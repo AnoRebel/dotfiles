@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readWorkingDiff } from './git.ts';
+import { readWorkingDiff, listWorkingChanges, readFileDiff } from './git.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true }); });
@@ -55,6 +55,37 @@ test('review bounds large diffs and reports truncation', async () => {
   const text = await readWorkingDiff(dir);
   expect(text.length).toBeLessThan(210000);
   expect(text).toContain('truncated');
+});
+
+test('file list preserves literal paths and per-file detail does not include other changes', async () => {
+  const { dir, git } = repository();
+  const name = ':(glob) odd\tname.txt';
+  fs.writeFileSync(path.join(dir, name), 'before\n');
+  git('--literal-pathspecs', 'add', '--', name);
+  git('commit', '-qm', 'literal path');
+  fs.writeFileSync(path.join(dir, name), 'literal only\n');
+  fs.writeFileSync(path.join(dir, 'tracked.txt'), 'not selected\n');
+  fs.writeFileSync(path.join(dir, 'private.txt'), 'UNTRACKED_SECRET');
+  const review = await listWorkingChanges(dir);
+  const file = review.files.find(file => file.path === name)!;
+  expect(file).toMatchObject({ added: 1, removed: 1, unstaged: true });
+  expect(review.files.find(file => file.path === 'private.txt')?.untracked).toBe(true);
+  const detail = await readFileDiff(dir, file);
+  expect(detail).toContain('+literal only');
+  expect(detail).not.toContain('+not selected');
+  expect(await readFileDiff(dir, review.files.find(file => file.path === 'private.txt')!)).not.toContain('UNTRACKED_SECRET');
+});
+
+test('review resolves whole-repository files when opened inside a subdirectory', async () => {
+  const { dir, git } = repository();
+  const nested = path.join(dir, 'nested');
+  fs.mkdirSync(nested);
+  git('config', 'diff.relative', 'true');
+  fs.writeFileSync(path.join(dir, 'tracked.txt'), 'root change\n');
+  const review = await listWorkingChanges(nested);
+  const file = review.files.find(file => file.path === 'tracked.txt')!;
+  expect(file).toBeDefined();
+  expect(await readFileDiff(nested, file)).toContain('+root change');
 });
 
 test('review reports clean repositories and rejects non-repositories', async () => {
