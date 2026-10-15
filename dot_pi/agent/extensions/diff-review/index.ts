@@ -1,4 +1,4 @@
-import type { ExtensionAPI, Theme } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { Key, matchesKey, sliceByColumn, truncateToWidth, type TUI, type TuiMouseEvent } from '@earendil-works/pi-tui';
 import { displayText, listWorkingChanges, readFileDiff, type FileChange } from './git.ts';
 
@@ -161,11 +161,15 @@ class DiffView {
 
 export default function (pi: ExtensionAPI) {
   let active: DiffView | undefined;
-  pi.registerCommand('diff', {
-    description: 'Review Git files and diffs; click a file or ask about a selected change',
-    handler: async (_args, ctx) => {
-      if (active) { active.close(); return; }
-      if (!ctx.hasUI || ctx.mode !== 'tui') { ctx.ui.notify('/diff requires the terminal UI', 'warning'); return; }
+  let busy = false, sessionAlive = false;
+  const widget = 'git-diff-launcher';
+
+  async function openDiff(ctx: ExtensionContext) {
+    if (active) { active.close(); return; }
+    if (busy) return;
+    if (!ctx.hasUI || ctx.mode !== 'tui') { ctx.ui.notify('/diff requires the terminal UI', 'warning'); return; }
+    busy = true;
+    try {
       let view: DiffView | undefined;
       let terminal: TUI['terminal'] | undefined;
       let target: AskTarget | undefined;
@@ -186,8 +190,42 @@ export default function (pi: ExtensionAPI) {
         const question = await ctx.ui.input(`Ask about ${filename(target.path)}`, 'What would you like explained?');
         if (question?.trim()) pi.sendUserMessage(`Explain the Git changes in ${JSON.stringify(target.path)}.${target.hunk ? ` Focus on hunk ${JSON.stringify(target.hunk)}.` : ''}\n\n${question.trim()}\n\nExplain only; do not modify files.`, { deliverAs: 'followUp' });
       }
-    },
+    } finally { busy = false; }
+  }
+
+  pi.registerCommand('diff', {
+    description: 'Review Git files and diffs; click a file or ask about a selected change',
+    handler: (_args, ctx) => openDiff(ctx),
+  });
+  pi.on('session_start', (_event, ctx) => {
+    sessionAlive = ctx.hasUI && ctx.mode === 'tui';
+    if (!sessionAlive) return;
+    ctx.ui.setWidget(widget, (_tui, theme) => {
+      const label = '[Git diff]';
+      let clickWidth = 0, mounted = true;
+      return {
+        render(width) {
+          clickWidth = Math.max(0, Math.min(width, label.length));
+          return [theme.fg('accent', truncateToWidth(label, width, ''))];
+        },
+        handleMouse(event: TuiMouseEvent) {
+          if (!mounted || !sessionAlive || event.type !== 'press' || event.button !== 'left'
+            || event.y !== 0 || event.x < 0 || event.x >= clickWidth) return;
+          void openDiff(ctx).catch(() => {
+            if (mounted && sessionAlive) ctx.ui.notify('Unable to open Git review. Try /diff.', 'error');
+          });
+          // The overlay owns focus; never move it back to this launcher.
+          return { handled: true, render: false };
+        },
+        invalidate() {},
+        dispose() { mounted = false; clickWidth = 0; },
+      };
+    }, { placement: 'belowEditor' });
   });
   pi.on('tool_result', event => { if (active && ['write', 'edit', 'bash'].includes(event.toolName)) void active.refresh(); });
-  pi.on('session_shutdown', () => active?.close());
+  pi.on('session_shutdown', (_event, ctx) => {
+    sessionAlive = false;
+    active?.close();
+    if (ctx.hasUI && ctx.mode === 'tui') ctx.ui.setWidget(widget, undefined);
+  });
 }

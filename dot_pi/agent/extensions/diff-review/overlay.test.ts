@@ -100,6 +100,63 @@ test('cancelling an Ask question sends no message', async () => {
   expect(sent).toBe(false);
 });
 
+test('supported Git button opens one overlay without replacing footer or editor', async () => {
+  const start = loaded.extensions[0].handlers.get('session_start')?.[0];
+  expect(typeof start).toBe('function');
+  const stop = loaded.extensions[0].handlers.get('session_shutdown')![0];
+  let factory: any, button: any, placement: any, view: any;
+  let opened = 0, closed: Promise<unknown> = Promise.resolve();
+  loaded.runtime.sendUserMessage = () => { throw new Error('Opening Git review must not call a model'); };
+  const ctx: any = { hasUI: true, mode: 'tui', cwd: '/tmp', ui: {
+    setWidget: (_key: string, next: any, options: any) => { if (!next) button?.dispose(); factory = next; placement = options; },
+    setFooter: () => { throw new Error('Must not replace the footer'); },
+    setEditorComponent: () => { throw new Error('Must not replace the editor'); },
+    notify: () => { throw new Error('Unexpected UI error'); },
+    custom: (create: any) => {
+      opened++;
+      closed = new Promise(resolve => queueMicrotask(() => {
+        view = create({ terminal: { columns: 80, rows: 24 }, requestRender() {} }, theme, {}, resolve);
+      }));
+      return closed;
+    },
+  } };
+  await start({}, ctx);
+  try {
+    expect(placement).toEqual({ placement: 'belowEditor' });
+    button = factory({}, theme);
+    expect(button.render(80).join('')).toContain('[Git diff]');
+    const press = (x: number, y = 0, button = 'left') => ({ type: 'press', button, x, y,
+      screenX: x, screenY: y, width: 80, height: 1, shift: false, alt: false, ctrl: false });
+    expect(button.handleMouse(press(2, 0, 'right'))).toBeUndefined();
+    expect(button.handleMouse(press(2, 1))).toBeUndefined();
+    expect(button.handleMouse(press(20))).toBeUndefined();
+    button.render(4);
+    expect(button.handleMouse(press(6))).toBeUndefined();
+    expect(opened).toBe(0);
+    button.render(80);
+    const result = button.handleMouse(press(2));
+    expect(result?.handled).toBe(true);
+    expect(result?.focus).not.toBe(true);
+    button.handleMouse(press(2)); // A second press before mounting must not create another overlay.
+    expect(opened).toBe(1);
+    await Promise.resolve();
+    view.close();
+    await closed;
+    await stop({}, ctx);
+    expect(factory).toBeUndefined();
+    expect(button.handleMouse(press(2))).toBeUndefined();
+    expect(opened).toBe(1);
+  } finally { view?.close(); button?.dispose(); }
+});
+
+test('headless sessions do not mount the Git button', async () => {
+  const start = loaded.extensions[0].handlers.get('session_start')?.[0];
+  expect(typeof start).toBe('function');
+  await start({}, { hasUI: false, mode: 'print', ui: {
+    setWidget: () => { throw new Error('Headless UI must not mount widgets'); },
+  } });
+});
+
 test('headless mode does not open a terminal interaction', async () => {
   const notices: string[] = [];
   await command.handler('', { hasUI: false, mode: 'print', ui: {
