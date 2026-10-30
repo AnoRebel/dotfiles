@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { assess, analyzeCommand, canonicalTarget, hash, validateConfig, subcommandPattern, type Config, type Request, type Rule } from './policy.ts';
-import { serve, forward, forwardQuestion, isQuestionReply, type Route, type QuestionReply } from './bridge.ts';
+import { serve, forwardDecision, forwardQuestion, isQuestionReply, type Route, type QuestionReply, type PermissionDecision } from './bridge.ts';
+import { PermissionPrompt, type PromptReply } from './prompt.ts';
 import { loadQuestionTool, cancelledQuestion, withAbortUI } from './questions.ts';
 
 const agentDir = process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), '.pi', 'agent');
@@ -14,7 +15,7 @@ const configFile = path.join(storage, 'config.json');
 const self = fileURLToPath(import.meta.url);
 const instanceEvent = 'local-permissions:instance:v1';
 const mcpEvent = 'pi-mcp-adapter:tool-approval-request';
-const READ_TOOLS = new Set(['ask_user_question', 'read', 'grep', 'find', 'ls', 'symbol_search', 'module_report', 'read_symbol', 'read_enclosing', 'project_report', 'effective_config', 'pi_lens_activate_tools', 'subagents_enable', 'contact_supervisor', 'subagent_supervisor', 'bg_status', 'bg_logs', 'bg_result', 'ctx_search', 'ctx_stats']);
+const READ_TOOLS = new Set(['ask_user_question', 'read', 'grep', 'find', 'ls', 'symbol_search', 'module_report', 'read_symbol', 'read_enclosing', 'project_report', 'effective_config', 'lens_diagnostics', 'pi_lens_activate_tools', 'subagents_enable', 'contact_supervisor', 'subagent_supervisor', 'bg_status', 'bg_logs', 'bg_result', 'ctx_search', 'ctx_stats']);
 const READ_LSP = new Set(['definition', 'typeDefinition', 'declaration', 'references', 'hover', 'signatureHelp', 'documentSymbol', 'findSymbol', 'workspaceSymbol', 'implementation', 'prepareCallHierarchy', 'incomingCalls', 'outgoingCalls', 'workspaceDiagnostics', 'capabilities']);
 
 function load(): Config {
@@ -83,6 +84,30 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
   let lastInputAt = 0;
   let typingChanged: (() => void) | undefined;
   let stopTypingListener: (() => void) | undefined;
+  const uiLeases = new Set<string>();
+  const promptOwners = new Set<{ sessionId: string; waitId: string; kind: 'permission' | 'question' }>();
+  function observeWait(owner: { sessionId: string; waitId: string; kind: string }, active: boolean): void {
+    if (!owner.sessionId) return;
+    try { pi.events.emit('local-permissions:human-wait:v1', { version: 1, ...owner, active }); }
+    catch { /* Observers must never change an approval decision. */ }
+  }
+  function clearPromptOwners(): void {
+    for (const owner of promptOwners) observeWait(owner, false);
+    promptOwners.clear();
+  }
+  pi.events.on('local-permissions:prompt-state', (query: any) => {
+    if (query && typeof query === 'object' && active && promptOwners.size) query.active = true;
+  });
+  async function withPrompt<T>(fn: () => Promise<T>, kind: 'permission' | 'question' = 'permission'): Promise<T> {
+    const owner = { sessionId: ctx?.sessionManager.getSessionId() ?? '', waitId: crypto.randomUUID(), kind };
+    promptOwners.add(owner); observeWait(owner, true);
+    try { return await fn(); } finally { if (promptOwners.delete(owner)) observeWait(owner, false); }
+  }
+  pi.events.on('local-permissions:ui-lease', (value: any) => {
+    if (!value || typeof value.id !== 'string' || value.id.length > 128 || typeof value.active !== 'boolean') return;
+    if (value.active) uiLeases.add(value.id); else uiLeases.delete(value.id);
+    typingChanged?.();
+  });
   const api = { route: (value: Route, nextCarrier?: string) => { route = value; childCarrier = nextCarrier; } };
   pi.events.on(instanceEvent, (query: any) => query.claim(api));
 
@@ -94,21 +119,25 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
 
   async function waitForInputQuiet(signal?: AbortSignal): Promise<boolean> {
     const combined = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
-    const delay = load().typingIdleMs ?? 250;
+    const delay = load().typingIdleMs ?? 1000;
     if (!active || combined.aborted) return false;
-    if (!delay || Date.now() - lastInputAt >= delay) return true;
+    if (!uiLeases.size && Date.now() - lastInputAt >= delay) return true;
+    ctx?.ui.setStatus('permissions-pending', 'Prompt waiting · typing or another dialog is active');
     return new Promise(resolve => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (ready: boolean) => {
         if (timer) clearTimeout(timer);
         combined.removeEventListener('abort', cancel);
         if (typingChanged === schedule) typingChanged = undefined;
+        ctx?.ui.setStatus('permissions-pending', undefined);
         resolve(ready && active && !combined.aborted);
       };
       const cancel = () => finish(false);
       const schedule = () => {
         if (timer) clearTimeout(timer);
         const remaining = lastInputAt + delay - Date.now();
+        // Explicit user dialogs retain focus; their release event resumes this wait.
+        if (uiLeases.size) return;
         if (remaining <= 0) finish(true);
         else timer = setTimeout(schedule, remaining);
       };
@@ -174,7 +203,9 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
   }
 
   async function allowAllForSession(signal?: AbortSignal): Promise<boolean> {
+    signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
     if (!active || !ctx?.hasUI || (route && !stopServer) || signal?.aborted) return false;
+    if (!(await waitForInputQuiet(signal))) return false;
     const confirmed = await ctx.ui.confirm('Allow all approvals for this session?',
       'Risky writes, commands and MCP calls can run without further approval.\nIncludes managed children; explicit deny rules still block.\nMemory-only. Revoke with /permissions revoke-session.', { signal });
     if (!confirmed || !active || signal?.aborted) return false;
@@ -183,46 +214,67 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
     return true;
   }
 
-  async function human(request: Request, signal?: AbortSignal): Promise<boolean> {
-    if (!active || signal?.aborted) return false;
+  async function human(request: Request, signal: AbortSignal): Promise<PermissionDecision> {
+    if (!active || signal.aborted) return { allow: false };
     const config = load();
     const result = assess({ ...config, rules: [...config.rules, ...sessionRules] }, request);
-    if (result.action === 'deny') return false;
-    if (result.action === 'allow' || allowSession) return true;
-    if (!ctx?.hasUI || !(await waitForInputQuiet(signal))) return false;
-    const title = permissionTitle(request);
-    const options = ['Deny', 'Allow once', 'Remember permission…', 'Allow all for this session…', 'View full request'];
-    for (;;) {
-      if (signal?.aborted || !active) return false;
-      const choice = await ctx.ui.select(title, options, { signal });
-      if (choice === 'View full request') { await ctx.ui.editor('Inspect only — changes here are ignored', display(JSON.stringify(request, null, 2))); continue; }
-      if (choice === 'Allow once') return active && !signal?.aborted;
-      if (choice === 'Allow all for this session…') return allowAllForSession(signal);
-      if (choice === 'Remember permission…') return remember(request, config, signal);
-      return false;
-    }
+    if (result.action === 'deny') return { allow: false };
+    if (result.action === 'allow' || allowSession) return { allow: true };
+    if (!ctx?.hasUI || !(await waitForInputQuiet(signal))) return { allow: false };
+    const owner = ctx;
+    return withPrompt(async () => {
+      let reply: PromptReply | undefined;
+      if (owner.mode === 'tui') {
+        reply = await withAbortUI(owner.ui, signal).custom<PromptReply | undefined>((tui, theme, _keys, done) =>
+          new PermissionPrompt(tui, theme, request, permissionTitle(request), done),
+          { overlay: true, overlayOptions: { anchor: 'center', width: '92%', maxHeight: '85%', margin: 1 } });
+      } else {
+        // RPC cannot render terminal components; keep explicit actions and abort-aware notes.
+        const actions = ['Allow once', 'Deny', 'Remember permission…', 'Allow all for this session…', 'Other…'];
+        const action = await owner.ui.select(permissionTitle(request), actions, { signal });
+        if (action && actions.includes(action)) {
+          const note = await owner.ui.input('Note (optional). Guidance only; Other blocks this call for revision.', '', { signal });
+          if (note !== undefined && note.length <= 8192) reply = { action: action as PromptReply['action'], ...(note.trim() ? { note: note.trim() } : {}) };
+        }
+      }
+      if (!reply || signal.aborted || !active) return { allow: false };
+      const allow = reply.action === 'Allow once' ? true
+        : reply.action === 'Remember permission…' ? await remember(request, config, signal)
+        : reply.action === 'Allow all for this session…' ? await allowAllForSession(signal) : false;
+      if (signal.aborted || !active) return { allow: false };
+      return { allow, ...(reply.note ? { note: reply.note } : {}) };
+    });
   }
-  async function approve(request: Request, signal?: AbortSignal): Promise<boolean> {
-    if (!active || signal?.aborted) return false;
-    // All child approvals, even cached ones, are evaluated in their original
-    // interactive root. No AI arbiter can produce a human permission grant.
-    if (route && !stopServer) return forward(route, request, signal);
-    return enqueue(() => human(request, signal));
+  async function approve(request: Request, signal?: AbortSignal): Promise<PermissionDecision> {
+    const combined = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
+    if (!active || combined.aborted) return { allow: false };
+    // Child decisions and notes return to the requesting session, never its root's model.
+    if (route && !stopServer) return forwardDecision(route, request, combined);
+    return enqueue(() => human(request, combined));
+  }
+  function feedback(request: Request, decision: PermissionDecision): void {
+    if (!decision.note) return;
+    pi.sendMessage({ customType: 'human-permission-note', display: true,
+      content: `Human ${decision.allow ? 'allowed' : 'blocked'} ${request.tool} (request ${hash(request.input)}).\nUser guidance: ${decision.note}\nNotes do not restrict execution of an allowed call; a blocked call must be revised, not executed.`,
+      details: { tool: request.tool, requestHash: hash(request.input), allow: decision.allow } },
+    { triggerTurn: false });
   }
   async function humanQuestion(request: Request, signal: AbortSignal): Promise<QuestionReply> {
     if (!active || !ctx?.hasUI || signal.aborted || !questionTool) return cancelledQuestion('human UI unavailable or request cancelled');
-    const next = ctx;
+    const next = ctx, tool = questionTool;
     const combined = AbortSignal.any([signal, lifetime.signal, ...(next.signal ? [next.signal] : [])]);
     if (combined.aborted || !(await waitForInputQuiet(combined))) return cancelledQuestion('request cancelled');
     const input = request.input;
     const params = request.label === 'Child agent' && Array.isArray(input.questions) ? {
       ...input, questions: input.questions.map(q => ({ ...q, question: `${display(request.label + ' · ' + request.cwd)}\n${display(String(q.question))}` })),
     } : input;
+    return withPrompt(async () => {
     try {
-      const result = await questionTool.execute('human-question-' + crypto.randomUUID(), params, combined, undefined,
-        { ...next, ui: withAbortUI(next.ui, combined) } as Parameters<typeof questionTool.execute>[4]);
+      const result = await tool.execute('human-question-' + crypto.randomUUID(), params, combined, undefined,
+        { ...next, ui: withAbortUI(next.ui, combined) } as Parameters<typeof tool.execute>[4]);
       return combined.aborted ? cancelledQuestion('request cancelled') : isQuestionReply(result) ? result : cancelledQuestion('invalid questionnaire result');
     } catch { return cancelledQuestion('questionnaire UI failed'); }
+    }, 'question');
   }
   async function required(sessionId: string, extension: string) {
     const { registerRequiredChildExtensions } = await import(path.join(agentDir, 'npm/node_modules/pi-subagents/src/api/required-child-extensions.js'));
@@ -235,7 +287,7 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
   }
   pi.on('session_start', async (_event, next) => {
     ctx = next; active = false; allowSession = false; lifetime.abort(); lifetime = new AbortController();
-    stopTypingListener?.(); stopTypingListener = undefined; lastInputAt = 0;
+    stopTypingListener?.(); stopTypingListener = undefined; lastInputAt = 0; uiLeases.clear(); clearPromptOwners();
     if (next.hasUI && next.mode === 'tui' && typeof next.ui.onTerminalInput === 'function') {
       stopTypingListener = next.ui.onTerminalInput(() => {
         lastInputAt = Date.now(); typingChanged?.();
@@ -255,7 +307,10 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
     const child = path.join(runtime, 'child.ts');
     fs.writeFileSync(child, `import { attach } from ${JSON.stringify(self)};\nexport default function(pi) { return attach(pi, ${JSON.stringify(route)}, ${JSON.stringify(child)}); }\n`, { mode: 0o600 });
     const server = await serve(route,
-      (request, signal) => enqueue(() => human({ ...request, label: request.label ?? 'Child agent' }, signal)),
+      (request, signal) => {
+        const combined = AbortSignal.any([lifetime.signal, signal]);
+        return enqueue(() => human({ ...request, label: request.label ?? 'Child agent' }, combined));
+      },
       (request, signal) => enqueue(() => humanQuestion({ ...request, label: 'Child agent' }, signal)));
     stopServer = server.close;
     try { await required(sessionId, child); }
@@ -264,7 +319,7 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
     pi.on('session_shutdown', async () => { await server.close(); fs.rmSync(runtime, { recursive: true, force: true }); });
     next.ui.setStatus('permissions', load().mode === 'destructive' ? 'destructive' : 'strict');
   });
-  pi.on('session_shutdown', () => { active = false; lifetime.abort(); stopTypingListener?.(); stopTypingListener = undefined; registration?.dispose(); registration = undefined; sessionRules = []; allowSession = false; });
+  pi.on('session_shutdown', () => { active = false; lifetime.abort(); uiLeases.clear(); clearPromptOwners(); stopTypingListener?.(); stopTypingListener = undefined; registration?.dispose(); registration = undefined; sessionRules = []; allowSession = false; });
 
   pi.on('tool_call', async (event, next) => {
     ctx = next;
@@ -279,29 +334,58 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
     let request: Request = { tool, input, cwd: next.cwd, label: stopServer ? 'Main agent' : 'Child agent' };
     if (['bg_run', 'bg_run_pi_attested', 'interactive_shell'].includes(tool) && typeof input.command === 'string') request = { ...request, tool: 'bash', label: `${request.label} · ${tool}` };
     if (tool === 'ctx_execute' && input.language === 'shell') request = { ...request, tool: 'bash', input: { ...input, command: input.code }, label: `${request.label} · ${tool}` };
-    try { if (await approve(request, next.signal)) return; }
-    catch (error) { next.ui.notify(`Permission error: ${String(error)}`, 'error'); }
+    const generation = lifetime;
+    try {
+      const decision = await approve(request, next.signal);
+      if (!generation.signal.aborted && generation === lifetime && active) {
+        if (decision.allow) { feedback(request, decision); return; }
+        if (decision.note) return { block: true, reason: `${tool} blocked by a human. User instruction: ${decision.note}` };
+      }
+    } catch (error) { if (!generation.signal.aborted) next.ui.notify(`Permission error: ${String(error)}`, 'error'); }
     return { block: true, reason: `${tool} not approved by a human (denied, cancelled, missing UI/parent, or invalid policy)` };
   });
 
   pi.events.on(mcpEvent, (request: any) => {
     request.claim(async () => {
       if (!ctx) return 'deny';
+      const owner = ctx, generation = lifetime;
       try {
         // Definition changes must invalidate persisted tool grants. The broker
         // doesn't expose a definition hash, so bind to the effective config.
         const { loadMcpConfig } = await import(path.join(agentDir, 'npm/node_modules/pi-mcp-adapter/dist/config.js'));
-        const config = loadMcpConfig(undefined, ctx.cwd);
+        const config = loadMcpConfig(undefined, owner.cwd);
         const input = { args: request.args, serverDefinition: hash(config.mcpServers?.[request.serverName] ?? { server: request.serverName, origin: request.origin }) };
-        const allowed = await approve({ tool: `mcp:${request.serverName}:${request.originalToolName}`, input, cwd: ctx.cwd, label: stopServer ? 'Main agent · MCP' : 'Child agent · MCP' }, request.signal);
-        return allowed ? 'allow_once' : 'deny';
+        if (generation.signal.aborted || generation !== lifetime) return 'deny';
+        const pending: Request = { tool: `mcp:${request.serverName}:${request.originalToolName}`, input, cwd: owner.cwd, label: stopServer ? 'Main agent · MCP' : 'Child agent · MCP' };
+        const decision = await approve(pending, request.signal);
+        if (generation.signal.aborted || generation !== lifetime || !active) return 'deny';
+        feedback(pending, decision);
+        return decision.allow ? 'allow_once' : 'deny';
       } catch { return 'deny'; }
     });
   });
 
+  async function toggleSession(next: ExtensionContext): Promise<void> {
+    const signal = AbortSignal.any([lifetime.signal, ...(next.signal ? [next.signal] : [])]);
+    await enqueue(async () => {
+      if (!active || signal.aborted || !next.hasUI || (route && !stopServer)) return;
+      ctx = next;
+      try {
+        if (!allowSession) { await withPrompt(() => allowAllForSession(signal)); return; }
+        allowSession = false;
+        next.ui.setStatus('permissions', load().mode ?? 'strict');
+        next.ui.notify('Session-wide approval revoked', 'info');
+      } catch (error) { next.ui.notify(String(error), 'error'); }
+    });
+  }
+  pi.registerShortcut('alt+shift+a', {
+    description: 'Toggle session-wide approvals (confirm to enable; explicit denies retained)',
+    handler: toggleSession,
+  });
   pi.registerCommand('permissions', {
-    description: 'Permissions: status, check <command>, mode strict|destructive, idle <ms>, allow-session, revoke-session, revoke <id>, clear-session, edit, scope session|project|global',
+    description: 'Permissions: status, check <command>, mode strict|destructive, idle <ms>, toggle (Alt+Shift+A), allow-session, revoke-session, revoke <id>, clear-session, edit, scope session|project|global',
     handler: async (args, next) => {
+      if (args.trim() === 'toggle') { await toggleSession(next); return; }
       ctx = next;
       await enqueue(async () => {
         const [action, value] = args.trim().split(/\s+/);
@@ -320,7 +404,7 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
             next.ui.setStatus('permissions', config.mode ?? 'strict');
             next.ui.notify('Session-wide approval revoked' + (action === 'clear-session' ? '; session grants cleared' : ''), 'info'); return;
           }
-          if (action === 'allow-session') { await allowAllForSession(next.signal); }
+          if (action === 'allow-session') { await withPrompt(() => allowAllForSession(next.signal)); }
           else if (action === 'mode') {
             if (!['strict', 'destructive'].includes(value ?? '')) throw new Error('Mode must be strict or destructive');
             updateConfig(latest => ({ ...latest, mode: value as Config['mode'] }));
@@ -338,9 +422,9 @@ export async function attach(pi: ExtensionAPI, suppliedRoute?: Route, carrier?: 
           } else if (action === 'edit') {
             const text = await next.ui.editor('Permission config — saving affects future calls', JSON.stringify(config, null, 2));
             if (text !== undefined) updateConfig(() => validateConfig(JSON.parse(text)));
-          } else if (action && action !== 'status') throw new Error('Use status, check <command>, mode strict|destructive, idle <ms>, allow-session, revoke-session, revoke <id>, clear-session, edit, or scope session|project|global');
+          } else if (action && action !== 'status') throw new Error('Use status, check <command>, mode strict|destructive, idle <ms>, toggle, allow-session, revoke-session, revoke <id>, clear-session, edit, or scope session|project|global');
           const current = load();
-          next.ui.notify(`Permission config: ${configFile}\nMode: ${allowSession ? 'session-all (denies retained)' : current.mode ?? 'strict'} · typing idle: ${current.typingIdleMs ?? 250}ms\nDefault remember scope: ${current.rememberScope}\n${JSON.stringify([...current.rules, ...sessionRules], null, 2)}`, 'info');
+          next.ui.notify(`Permission config: ${configFile}\nMode: ${allowSession ? 'session-all (denies retained)' : current.mode ?? 'strict'} · typing idle: ${current.typingIdleMs ?? 1000}ms\nDefault remember scope: ${current.rememberScope}\n${JSON.stringify([...current.rules, ...sessionRules], null, 2)}`, 'info');
         } catch (error) { next.ui.notify(String(error), 'error'); }
       });
     },

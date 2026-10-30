@@ -1,0 +1,15 @@
+{
+  "extends": "./ui-clarity-typecheck.json",
+  "compilerOptions": {
+    "paths": {
+      "@earendil-works/pi-coding-agent": ["/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"],
+      "@earendil-works/pi-tui": ["/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-tui/dist/index.d.ts"],
+      "@earendil-works/pi-ai": ["/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-ai/dist/index.d.ts"],
+      "typebox": ["/home/ano/.pi/agent/install/releases/1.4.0/node_modules/typebox/build/index.d.mts"]
+    }
+  },
+  "include": [
+    "/home/ano/.pi/agent/extensions/pringled/**/*.ts",
+    "/home/ano/.pi/agent/tests/pringled-*.test.ts"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [
+      "bun"
+    ],
+    "typeRoots": [
+      "/home/ano/.pi/agent/extensions/permissions/node_modules/@types",
+      "/home/ano/.pi/agent/npm/node_modules/@types"
+    ],
+    "paths": {
+      "@earendil-works/pi-coding-agent": [
+        "/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts"
+      ],
+      "@earendil-works/pi-tui": [
+        "/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-tui/dist/index.d.ts"
+      ],
+      "@earendil-works/pi-ai": [
+        "/home/ano/.pi/agent/install/releases/1.4.0/node_modules/@earendil-works/pi-ai/dist/index.d.ts"
+      ],
+      "typebox": [
+        "/home/ano/.pi/agent/install/releases/1.4.0/node_modules/typebox/build/index.d.mts"
+      ]
+    }
+  },
+  "include": [
+    "/home/ano/.pi/agent/extensions/atelier/**/*.ts",
+    "/home/ano/.pi/agent/extensions/permissions/**/*.ts",
+    "/home/ano/.pi/agent/extensions/diff-review/**/*.ts",
+    "/home/ano/.pi/agent/tests/sidebar-panels.test.ts",
+    "/home/ano/.pi/agent/tests/sidebar-placement.test.ts",
+    "/home/ano/.pi/agent/tests/sidebar-placement-owner.test.ts",
+    "/home/ano/.pi/agent/tests/sidebar-host-input.test.ts",
+    "/home/ano/.pi/agent/extensions/todo/**/*.ts",
+    "/home/ano/.pi/agent/tests/todo-widget.test.ts",
+    "/home/ano/.pi/agent/tests/optional-rpiv-i18n.d.ts",
+    "/home/ano/.pi/agent/tests/atelier-startup.test.ts",
+    "/home/ano/.pi/agent/extensions/lens/**/*.ts",
+    "/home/ano/.pi/agent/extensions/workers/**/*.ts",
+    "/home/ano/.pi/agent/tests/diagnostics-widget.test.ts"
+  ]
+}

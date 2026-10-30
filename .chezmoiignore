@@ -1,0 +1,3 @@
+# Prompt contents are private runtime data, not configuration.
+.pi/agent/prompt-stash.json
+.pi/agent/prompt-stash.json.*

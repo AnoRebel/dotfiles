@@ -1,0 +1,10 @@
+{
+  "extends": "./pringled-typecheck.json",
+  "include": [
+    "/home/ano/.pi/agent/extensions/settings-hub/**/*.ts",
+    "/home/ano/.pi/agent/extensions/atelier/**/*.ts",
+    "/home/ano/.pi/agent/extensions/pringled/**/*.ts",
+    "/home/ano/.pi/agent/tests/settings-hub-*.test.ts",
+    "/home/ano/.pi/agent/setup-review/settings-hub-load-audit.ts"
+  ]
+}

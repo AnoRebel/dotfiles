@@ -1,0 +1,11 @@
+afa76f1d9b0cf9cef7fce0b441a4e22e3bd05f290bf71cc40c945ebecde87d97  /home/ano/.pi/agent/extensions/settings-hub/layout.ts
+b498f078fa051ecc0595ba1c9c8a96f25b4510d21364fa59c08d4d332df9e225  /home/ano/.pi/agent/extensions/settings-hub/view.ts
+36fb84188ae8ad6a141078442c6e3664292b2a0b47b21800f91171ce766b7250  /home/ano/.pi/agent/extensions/settings-hub/providers.ts
+26c13eb57dabd2893f15da16a82cd4009be71b3956caf944196e723c8e869524  /home/ano/.pi/agent/extensions/settings-hub/README.md
+0fb7f43c3ae4284f88e4dd614878e0e30355d95d6f2b4e2d3a5f20e9bbb4660e  /home/ano/.pi/agent/tests/settings-hub-input.test.ts
+529d099bfde3ca5e3e225c3c555807e0af608c3f2808c458ed6833b9f792b664  /home/ano/.pi/agent/tests/settings-hub-lifecycle.test.ts
+d3bc41d1b785dd4e20426217b68ed14c01729b19bb6992edddeabe01b27478eb  /home/ano/.pi/agent/tests/settings-hub-omp-layout.test.ts
+61302d0b2ab1625aa501f2e3ee61d0c14d629a9345a06ac55393468cc53176ec  /home/ano/.pi/agent/setup-review/render-settings-hub-layout.ts
+99ba8019bbeee2e601d78a931a5ddf3c79774ae7b8eaa30c312e0b719808fc48  /home/ano/.pi/agent/setup-review/settings-hub-layout-plan.md
+fb90a5691515186fd7ca73a751370146a9f65200a4a5a787ff65cad06ce79181  /home/ano/.pi/agent/setup-review/settings-hub-layout-completed.md
+90d000de3b5b081a6c47ac6f5ddbac074856c3197a60a785e58425370df32847  /home/ano/.pi/agent/mcp-adapter.json

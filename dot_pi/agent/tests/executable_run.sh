@@ -8,4 +8,6 @@ export NODE_PATH
 exec bun test --preload "$agent_dir/tests/preload.ts" \
   "$agent_dir/extensions/permissions" \
   "$agent_dir/extensions/diff-review" \
-  "$agent_dir/extensions/clipboard-preview" "$@"
+  "$agent_dir/extensions/clipboard-preview" \
+  "$agent_dir/extensions/workers" \
+  "$agent_dir/tests" "$@"

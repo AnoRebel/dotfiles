@@ -1,0 +1,5 @@
+df9d3e701005f423bb18e7e70ecf419133aaabfe3a78811a7e541c64eb1602f2  extensions/settings-hub/contracts.ts
+76e0db8958b4d61e0661a606b50ab23dbaa59a973f58afeba1e21a9e07bbd1d9  extensions/settings-hub/state.ts
+bc2ebb70d77c55e3675da5a9aca3cbf0bf4093dcb5a24e6653fddf1e53e321be  extensions/settings-hub/providers.ts
+77aa1047066cb9369fbf5dde9b91a232606783fd34837b8f91cb84752194a1c6  tests/settings-hub-state.test.ts
+6c8e06fbf2e6cccecc91acdd5d7c42ff60f707208b27c5b93dc75482b4987723  tests/settings-hub-typecheck.json

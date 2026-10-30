@@ -1,8 +1,13 @@
+import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+import { homedir } from 'node:os';
 import type { ExtensionAPI, ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
 import { Key, matchesKey, sliceByColumn, truncateToWidth, type TUI, type TuiMouseEvent } from '@earendil-works/pi-tui';
 import { displayText, listWorkingChanges, readFileDiff, type FileChange } from './git.ts';
 
 interface AskTarget { path: string; hunk?: string }
+type ReviewTarget = AskTarget | { directory: true };
+const directoryPath = (base: string, value: string) => resolve(base, value === '~' ? homedir() : value.startsWith('~/') ? homedir() + value.slice(1) : value);
 const filename = (value: string) => displayText(value).replaceAll('\n', '↵');
 
 class DiffView {
@@ -21,7 +26,7 @@ class DiffView {
   private detailController?: AbortController;
   private layout?: { fileRows: number; diffStart: number; diffRows: number; titleRow: number; askStart: number };
 
-  constructor(private tui: TUI, private theme: Theme, private cwd: string, private done: (target?: AskTarget) => void) {
+  constructor(private tui: TUI, private theme: Theme, private cwd: string, private done: (target?: ReviewTarget) => void) {
     void this.refresh();
   }
 
@@ -67,7 +72,7 @@ class DiffView {
     if (!controller.signal.aborted && !this.disposed) this.tui.requestRender();
   }
 
-  close(target?: AskTarget) {
+  close(target?: ReviewTarget) {
     if (this.disposed) return;
     this.dispose();
     this.done(target);
@@ -81,6 +86,7 @@ class DiffView {
 
   handleInput(data: string) {
     if (matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl('c')) || data === 'q') return this.close();
+    if (data === 'd') return this.close({ directory: true });
     if (data === 'r') { void this.refresh(); return; }
     if (data === 'a') return this.ask();
     if (matchesKey(data, Key.tab) || matchesKey(data, Key.enter)) this.focus = this.focus === 'files' ? 'diff' : 'files';
@@ -113,6 +119,7 @@ class DiffView {
       return { handled: true };
     }
     if ((event.type !== 'press' && event.type !== 'click') || event.button !== 'left') return;
+    if (event.y === 0) { this.close({ directory: true }); return { handled: true }; }
     if (inFiles) { this.focus = 'files'; void this.select(this.fileTop + event.y - 3); }
     else if (event.y === layout.titleRow && event.x >= layout.askStart) { this.ask(); return { handled: true }; }
     else if (event.y >= layout.diffStart && event.y < layout.diffStart + layout.diffRows) {
@@ -152,31 +159,44 @@ class DiffView {
       const color = line.startsWith('+') ? 'success' : line.startsWith('-') ? 'error' : line.startsWith('@@') ? 'accent' : 'text';
       return box(this.theme.fg(color, sliceByColumn(line, this.left, bodyWidth)));
     });
-    return [border('╭', '╮'), box(this.theme.fg('accent', summary)),
+    const directory = this.theme.fg('border', `╭${truncateToWidth(`─ Git: ${filename(this.cwd)} · d directory`, bodyWidth, '…', true)}╮`);
+    return [directory, box(this.theme.fg('accent', summary)),
       box(this.theme.fg('muted', `${this.focus === 'files' ? '›' : ' '} FILES · click / ↑↓ · wheel scrolls this list`)),
       ...rows, border('├', '┤'), box(this.theme.fg('accent', title)), ...body,
-      box(this.theme.fg('muted', `Tab files/diff · a ask${this.hunk ? ' hunk' : ''} · r refresh · Esc close · ${this.top + 1}/${this.lines.length}`)), border('╰', '╯')];
+      box(this.theme.fg('muted', `Tab files/diff · a ask${this.hunk ? ' hunk' : ''} · d directory · r refresh · Esc close · ${this.top + 1}/${this.lines.length}`)), border('╰', '╯')];
   }
 }
 
 export default function (pi: ExtensionAPI) {
   let active: DiffView | undefined;
   let busy = false, sessionAlive = false;
+  let reviewCwd: string | undefined;
+  let lifetime = new AbortController();
   const widget = 'git-diff-launcher';
 
-  async function openDiff(ctx: ExtensionContext) {
+  async function openDiff(ctx: ExtensionContext, directory?: string) {
     if (active) { active.close(); return; }
     if (busy) return;
     if (!ctx.hasUI || ctx.mode !== 'tui') { ctx.ui.notify('/diff requires the terminal UI', 'warning'); return; }
+    const prompt = { active: false };
+    pi.events.emit('local-permissions:prompt-state', prompt);
+    if (prompt.active) { ctx.ui.notify('Finish the active approval or question before opening Git diff.', 'info'); return; }
+    const lease = `diff-review:${randomUUID()}`;
     busy = true;
+    pi.events.emit('local-permissions:ui-lease', { id: lease, active: true });
+    const signal = lifetime.signal;
+    let cwd = directory?.trim() ? directoryPath(ctx.cwd, directory.trim()) : reviewCwd ?? ctx.cwd;
     try {
+      for (;;) {
+      if (signal.aborted) return;
+      reviewCwd = cwd;
       let view: DiffView | undefined;
       let terminal: TUI['terminal'] | undefined;
-      let target: AskTarget | undefined;
+      let target: ReviewTarget | undefined;
       try {
-        target = await ctx.ui.custom<AskTarget | undefined>((tui, theme, _keys, done) => {
+        target = await ctx.ui.custom<ReviewTarget | undefined>((tui, theme, _keys, done) => {
           terminal = tui.terminal;
-          view = new DiffView(tui, theme, ctx.cwd, done);
+          view = new DiffView(tui, theme, cwd, done);
           active = view;
           return view;
         }, { overlay: true, overlayOptions: () => {
@@ -186,18 +206,31 @@ export default function (pi: ExtensionAPI) {
             maxHeight: Math.max(1, rows - 2), margin: 1 };
         } });
       } finally { view?.dispose(); if (active === view) active = undefined; }
-      if (target) {
-        const question = await ctx.ui.input(`Ask about ${filename(target.path)}`, 'What would you like explained?');
-        if (question?.trim()) pi.sendUserMessage(`Explain the Git changes in ${JSON.stringify(target.path)}.${target.hunk ? ` Focus on hunk ${JSON.stringify(target.hunk)}.` : ''}\n\n${question.trim()}\n\nExplain only; do not modify files.`, { deliverAs: 'followUp' });
+      if (signal.aborted) return;
+      if (target && 'directory' in target) {
+        const next = await ctx.ui.input(`Git repository directory (relative to ${filename(cwd)})`, cwd, { signal });
+        if (signal.aborted) return;
+        if (next?.trim()) cwd = directoryPath(cwd, next.trim());
+        continue;
       }
-    } finally { busy = false; }
+      if (target) {
+        const question = await ctx.ui.input(`Ask about ${filename(target.path)}`, 'What would you like explained?', { signal });
+        if (!signal.aborted && question?.trim()) pi.sendUserMessage(`Repository: ${JSON.stringify(cwd)}\nExplain the Git changes in ${JSON.stringify(target.path)}.${target.hunk ? ` Focus on hunk ${JSON.stringify(target.hunk)}.` : ''}\n\n${question.trim()}\n\nExplain only; do not modify files.`, { deliverAs: 'followUp' });
+      }
+      return;
+      }
+    } finally {
+      busy = false;
+      pi.events.emit('local-permissions:ui-lease', { id: lease, active: false });
+    }
   }
 
   pi.registerCommand('diff', {
-    description: 'Review Git files and diffs; click a file or ask about a selected change',
-    handler: (_args, ctx) => openDiff(ctx),
+    description: 'Review Git files and diffs: /diff [directory]; d or click header to change repository',
+    handler: (args, ctx) => openDiff(ctx, args),
   });
   pi.on('session_start', (_event, ctx) => {
+    lifetime.abort(); lifetime = new AbortController(); reviewCwd = undefined;
     sessionAlive = ctx.hasUI && ctx.mode === 'tui';
     if (!sessionAlive) return;
     ctx.ui.setWidget(widget, (_tui, theme) => {
@@ -224,7 +257,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on('tool_result', event => { if (active && ['write', 'edit', 'bash'].includes(event.toolName)) void active.refresh(); });
   pi.on('session_shutdown', (_event, ctx) => {
-    sessionAlive = false;
+    sessionAlive = false; lifetime.abort();
     active?.close();
     if (ctx.hasUI && ctx.mode === 'tui') ctx.ui.setWidget(widget, undefined);
   });

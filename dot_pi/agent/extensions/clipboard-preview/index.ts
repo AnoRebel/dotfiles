@@ -12,9 +12,10 @@ export default function (pi: ExtensionAPI) {
     if (!ctx.hasUI || ctx.mode !== 'tui') return;
     ctx.ui.setWidget(widget, (tui, theme) => {
       let signature = '', label = '', status = '';
-      let image: Image | undefined;
+      let preview: Awaited<ReturnType<typeof loadPreview>> | undefined;
+      const images = new Map<number, Image>();
       let generation = 0, closed = false;
-      const dispose = () => { closed = true; generation++; image = undefined; };
+      const dispose = () => { closed = true; generation++; preview = undefined; images.clear(); };
       disposePreview = dispose;
       return {
         render(width) {
@@ -24,18 +25,18 @@ export default function (pi: ExtensionAPI) {
           if (next !== signature) {
             signature = next;
             const request = ++generation;
-            image = undefined;
+            preview = undefined;
+            images.clear();
             const file = files.at(-1);
-            label = file ? `${files.length} pasted image${files.length === 1 ? '' : 's'} · latest: ${path.basename(file)}` : '';
+            label = file ? `${files.length} pasted image${files.length === 1 ? '' : 's'} · ${path.extname(file).slice(1).toUpperCase()} preview${files.length > 1 ? ' · latest shown' : ''}` : '';
             status = file ? 'loading preview…' : '';
             if (file) {
-              // File I/O and image construction stay outside the rendering path.
+              // Read once asynchronously; cache image layouts separately for each height.
               queueMicrotask(() => {
                 if (closed || request !== generation) return;
-                void loadPreview(file).then(preview => {
+                void loadPreview(file).then(loaded => {
                   if (closed || request !== generation) return;
-                  image = new Image(preview.data, preview.mimeType, { fallbackColor: value => theme.fg('muted', value) },
-                    { maxWidthCells: 32, maxHeightCells: 4, filename: path.basename(file) });
+                  preview = loaded;
                   status = '';
                 }).catch(error => {
                   if (!closed && request === generation) status = String(error);
@@ -46,10 +47,21 @@ export default function (pi: ExtensionAPI) {
             }
           }
           if (!label) return [];
-          return [truncateToWidth(theme.fg('muted', label), width),
-            ...(image ? image.render(width) : [truncateToWidth(theme.fg('muted', status), width)])];
+          const heading = truncateToWidth(theme.fg('muted', label), width);
+          const rows = tui.terminal?.rows ?? 24;
+          // Keep the composer usable on short screens; the attachment is still sent.
+          if (rows < 12) return [heading];
+          const height = Math.max(1, Math.min(10, Math.floor((rows - 10) / 2)));
+          let image = images.get(height);
+          if (preview && !image) {
+            image = new Image(preview.data, preview.mimeType, { fallbackColor: value => theme.fg('muted', value) },
+              { maxWidthCells: 80, maxHeightCells: height, filename: 'pasted-image' });
+            images.set(height, image);
+          }
+          return ['', heading, '',
+            ...(image ? image.render(width) : [truncateToWidth(theme.fg('muted', status), width)]), ''];
         },
-        invalidate: () => image?.invalidate(),
+        invalidate: () => { for (const image of images.values()) image.invalidate(); },
         dispose,
       };
     });

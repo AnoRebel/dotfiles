@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { sdk, tui } from '../../tests/preload.ts';
+import { sdk, tui, runtimeNodeModules } from '../../tests/preload.ts';
 const { discoverAndLoadExtensions } = sdk;
 const { visibleWidth } = tui;
 
@@ -91,6 +91,33 @@ test('file list and detail scroll independently; clicking a file/hunk can ask an
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('Git review shows its directory and can switch repositories without changing the session cwd', async () => {
+  const first = repository(), second = repository();
+  fs.writeFileSync(path.join(second, 'second-only.txt'), 'untracked marker');
+  const seen: string[] = [];
+  let opens = 0;
+  const ctx: any = { hasUI: true, mode: 'tui', cwd: '/tmp', ui: {
+    notify() {}, input: async (title: string) => { expect(title).toContain('directory'); return second; },
+    custom: async (factory: any) => {
+      let target: any;
+      const view = factory({ terminal: { columns: 200, rows: 40 }, requestRender() {} }, theme, {}, (value: any) => { target = value; });
+      try {
+        await view.refresh();
+        seen.push(view.cwd);
+        expect(view.render(180)[0]).toContain(opens === 0 ? first : second);
+        if (opens++ === 0) view.handleInput('d');
+        else { expect(view.files.some((file: any) => file.path === 'second-only.txt')).toBe(true); view.close(); }
+        return target;
+      } finally { view.dispose(); }
+    },
+  } };
+  try {
+    await command.handler(first, ctx);
+    expect(seen).toEqual([first, second]);
+    expect(ctx.cwd).toBe('/tmp');
+  } finally { fs.rmSync(first, { recursive: true, force: true }); fs.rmSync(second, { recursive: true, force: true }); }
+});
+
 test('cancelling an Ask question sends no message', async () => {
   let sent = false;
   loaded.runtime.sendUserMessage = () => { sent = true; };
@@ -147,6 +174,53 @@ test('supported Git button opens one overlay without replacing footer or editor'
     expect(button.handleMouse(press(2))).toBeUndefined();
     expect(opened).toBe(1);
   } finally { view?.close(); button?.dispose(); }
+});
+
+test('raw Git launcher cannot steal an active approval; Git review leases the dialog slot until closed', async () => {
+  const bus = sdk.createEventBus();
+  let approvalActive = true;
+  bus.on('local-permissions:prompt-state', (query: any) => { query.active = approvalActive; });
+  const leases: boolean[] = [];
+  bus.on('local-permissions:ui-lease', (event: any) => { if (event.id.startsWith('diff-review:')) leases.push(event.active); });
+  const local = await discoverAndLoadExtensions([`${import.meta.dir}/index.ts`], '/tmp', '/tmp/pi-diff-focus-loader', bus);
+  expect(local.errors).toEqual([]);
+  const extension = local.extensions[0]!;
+  const { TuiAltScreen } = await import(`${runtimeNodeModules}/@earendil-works/pi-tui/dist/tui-alt-screen.js`);
+  const terminal: any = { rows: 24, columns: 80, write() {}, showCursor() {}, hideCursor() {} };
+  const host: any = new TuiAltScreen(terminal, false, undefined, { copyOnSelect: false });
+  host.requestRender = () => {}; host.requestImmediateRender = () => {}; host.altScreenActive = true;
+  const approval = new tui.SelectList([{ value: 'allow', label: 'Allow once' }, { value: 'deny', label: 'Deny' }], 2,
+    { selectedPrefix: (s: string) => s, selectedText: (s: string) => s, description: (s: string) => s, scrollInfo: (s: string) => s, noMatch: (s: string) => s });
+  let answered = false; approval.onSelect = () => { answered = true; };
+  const root = new tui.Container(); root.addChild(approval);
+  let view: any, opened = 0, pending: Promise<unknown> = Promise.resolve();
+  const ctx: any = { hasUI: true, mode: 'tui', cwd: '/tmp', ui: {
+    notify() {}, setWidget: (_name: string, factory: any) => { if (factory) root.addChild(factory(host, theme)); },
+    custom: (factory: any) => {
+      opened++;
+      pending = new Promise(resolve => {
+        let overlay: any;
+        view = factory(host, theme, {}, (value: any) => { overlay?.hide(); resolve(value); });
+        overlay = host.showOverlay(view, { width: 60, maxHeight: 22 });
+      });
+      return pending;
+    },
+  } };
+  host.setLayoutRoot(root); host.setFocus(approval);
+  await extension.handlers.get('session_start')![0]({}, ctx);
+  try {
+    host.doRender();
+    host.handleTerminalInput('\x1b[<0;3;3M'); host.handleTerminalInput('\x1b[<0;3;3m');
+    expect(opened).toBe(0);
+    expect(host.getFocusedComponent()).toBe(approval);
+    expect(answered).toBe(false);
+    approvalActive = false;
+    host.handleTerminalInput('\x1b[<0;7;3M'); host.handleTerminalInput('\x1b[<0;7;3m');
+    expect(opened).toBe(1); expect(leases).toEqual([true]);
+    view.close(); await pending; await Promise.resolve();
+    expect(leases).toEqual([true, false]);
+    expect(answered).toBe(false);
+  } finally { view?.close(); await extension.handlers.get('session_shutdown')![0]({}, ctx); }
 });
 
 test('headless sessions do not mount the Git button', async () => {

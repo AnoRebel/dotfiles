@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import type { Request } from './policy.ts';
 
 export interface Route { socket: string; token: string }
+export interface PermissionDecision { allow: boolean; note?: string }
+export function isPermissionDecision(value: any): value is PermissionDecision {
+  return value && typeof value.allow === 'boolean' &&
+    (value.note === undefined || (typeof value.note === 'string' && value.note.length <= 8192));
+}
 export interface QuestionAnswer {
   questionIndex: number; question: string; kind: 'option' | 'custom' | 'multi'; answer: string | null;
   selected?: string[]; notes?: string; preview?: string;
@@ -11,7 +16,7 @@ export interface QuestionReply {
   content: { type: 'text'; text: string }[];
   details: { answers: QuestionAnswer[]; cancelled: boolean; globalNote?: string; error?: string; native?: Record<string, unknown> };
 }
-interface WireReply { allow?: boolean; result?: QuestionReply }
+interface WireReply { allow?: boolean; note?: string; result?: QuestionReply }
 const MAX_BYTES = 256 * 1024;
 const TIMEOUT = 15 * 60 * 1000;
 function validRequest(value: any): value is Request {
@@ -32,7 +37,7 @@ export function isQuestionReply(value: any): value is QuestionReply {
 
 // One private socket per interactive root. Questions use the same authenticated
 // route and UI queue as permissions, never a model-mediated answer or grant.
-export async function serve(route: Route, ask: (request: Request, signal: AbortSignal) => Promise<boolean>,
+export async function serve(route: Route, ask: (request: Request, signal: AbortSignal) => Promise<boolean | PermissionDecision>,
   question?: (request: Request, signal: AbortSignal) => Promise<QuestionReply>) {
   const sockets = new Set<net.Socket>();
   const server = net.createServer(socket => {
@@ -64,7 +69,10 @@ export async function serve(route: Route, ask: (request: Request, signal: AbortS
         if (!question || envelope.request.tool !== 'ask_user_question') { send({ allow: false }); return; }
         question(envelope.request, abort.signal).then(result => send(isQuestionReply(result) ? { result } : {}), () => send({}));
       } else if (envelope.kind === undefined || envelope.kind === 'permission') {
-        ask(envelope.request, abort.signal).then(allow => send({ allow: allow === true }), () => send({ allow: false }));
+        ask(envelope.request, abort.signal).then(result => {
+          const decision = typeof result === 'boolean' ? { allow: result } : result;
+          send(!abort.signal.aborted && isPermissionDecision(decision) ? { allow: decision.allow, ...(decision.note ? { note: decision.note } : {}) } : { allow: false });
+        }, () => send({ allow: false }));
       } else send({ allow: false });
     });
   });
@@ -101,13 +109,17 @@ async function exchange(route: Route, request: Request, kind: 'permission' | 'qu
       if (end < 0) return;
       try {
         const value = JSON.parse(buffer.subarray(0, end).toString('utf8'));
-        finish(kind === 'permission' ? { allow: value?.allow === true } : isQuestionReply(value?.result) ? { result: value.result } : {});
+        finish(kind === 'permission' ? isPermissionDecision(value) ? { allow: value.allow, ...(value.note ? { note: value.note } : {}) } : {} : isQuestionReply(value?.result) ? { result: value.result } : {});
       } catch { cancel(); }
     });
   });
 }
+export async function forwardDecision(route: Route, request: Request, signal?: AbortSignal): Promise<PermissionDecision> {
+  const reply = await exchange(route, request, 'permission', signal);
+  return isPermissionDecision(reply) ? { allow: reply.allow, ...(reply.note ? { note: reply.note } : {}) } : { allow: false };
+}
 export async function forward(route: Route, request: Request, signal?: AbortSignal): Promise<boolean> {
-  return (await exchange(route, request, 'permission', signal)).allow === true;
+  return (await forwardDecision(route, request, signal)).allow;
 }
 export async function forwardQuestion(route: Route, request: Request, signal?: AbortSignal): Promise<QuestionReply | undefined> {
   return (await exchange(route, request, 'question', signal)).result;

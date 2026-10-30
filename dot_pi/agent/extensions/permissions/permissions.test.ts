@@ -5,14 +5,16 @@ import path from 'node:path';
 import { analyzeCommand, commandMatches, assess, hash, canonicalTarget, validateConfig, subcommandPattern, type Config } from './policy.ts';
 import { serve, forward } from './bridge.ts';
 import { EventEmitter } from 'node:events';
-import { agentDir, sdk } from '../../tests/preload.ts';
+import { agentDir, runtimeNodeModules, sdk, loadLocal } from '../../tests/preload.ts';
+const { PermissionPrompt }: any = await loadLocal.import(path.join(import.meta.dir, 'prompt.ts'));
+const { getThemeByName } = await import(path.join(runtimeNodeModules, '@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js'));
 const { resolveRequiredChildExtensions } = await import(path.join(agentDir, 'npm/node_modules/pi-subagents/src/shared/required-child-extensions.js'));
 
 const testAgentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permissions-state-'));
 const priorAgentDir = process.env.PI_CODING_AGENT_DIR;
 fs.symlinkSync(path.join(agentDir, 'npm'), path.join(testAgentDir, 'npm'));
 process.env.PI_CODING_AGENT_DIR = testAgentDir;
-const { attach } = await import('./index.ts');
+const { attach }: any = await loadLocal.import(path.join(import.meta.dir, 'index.ts'));
 afterAll(() => {
   if (priorAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
   else process.env.PI_CODING_AGENT_DIR = priorAgentDir;
@@ -166,28 +168,113 @@ test('private IPC forwards to its own human prompt and fails closed for wrong to
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('active permission UI advertises ownership until the human answers, then releases it', async () => {
+  const bus = new EventEmitter(), hooks = new Map<string, Function[]>();
+  let release = () => {}, lateAllow = () => {}, opened!: () => void;
+  const visible = new Promise<void>(resolve => { opened = resolve; });
+  const pi: any = { events: { emit: (name: string, data: any) => bus.emit(name, data), on: (name: string, fn: any) => { bus.on(name, fn); return () => bus.off(name, fn); } },
+    on: (name: string, fn: Function) => hooks.set(name, [...(hooks.get(name) ?? []), fn]),
+    registerCommand() {}, registerShortcut() {}, registerTool() {}, getAllTools: () => [], getActiveTools: () => [], setActiveTools() {} };
+  const ctx: any = { hasUI: true, mode: 'tui', cwd: '/tmp', signal: new AbortController().signal,
+    sessionManager: { getSessionId: () => 'permission-focus-test' }, ui: {
+      setStatus() {}, notify() {}, onTerminalInput: () => () => {},
+      select: () => new Promise(resolve => { release = () => resolve('Deny'); opened(); }),
+      custom: (factory: any) => new Promise(resolve => {
+        const component = factory({ terminal: { rows: 24, columns: 80 }, requestRender() {} }, getThemeByName('dark'), {}, resolve);
+        release = () => component.handleInput('\u001b');
+        lateAllow = () => component.handleInput('\r'); opened();
+      }),
+    } };
+  await attach(pi);
+  const emit = async (name: string, event = {}) => { const results = []; for (const fn of hooks.get(name) ?? []) results.push(await fn(event, ctx)); return results; };
+  const waits: any[] = [];
+  bus.on('local-permissions:human-wait:v1', value => waits.push(value));
+  const state = () => { const query = { active: false }; bus.emit('local-permissions:prompt-state', query); return query.active; };
+  let pending: Promise<any> | undefined;
+  try {
+    await emit('session_start'); expect(state()).toBe(false);
+    pending = emit('tool_call', { toolName: 'bash', input: { command: 'rm focus-test-not-executed' } });
+    await visible; expect(state()).toBe(true);
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toMatchObject({ version: 1, sessionId: 'permission-focus-test', kind: 'permission', active: true });
+    expect(Object.keys(waits[0]).sort()).toEqual(['active', 'kind', 'sessionId', 'version', 'waitId']);
+    release(); expect((await pending).some((value: any) => value?.block)).toBe(true);
+    expect(state()).toBe(false);
+    const controller = new AbortController(); ctx.signal = controller.signal;
+    const abortVisible = new Promise<void>(resolve => { opened = resolve; });
+    pending = emit('tool_call', { toolName: 'bash', input: { command: 'rm abort-not-executed' } });
+    await abortVisible; expect(state()).toBe(true);
+    controller.abort(); expect((await pending).some((value: any) => value?.block)).toBe(true);
+    lateAllow(); expect(state()).toBe(false);
+    ctx.signal = new AbortController().signal;
+    const shutdownVisible = new Promise<void>(resolve => { opened = resolve; });
+    pending = emit('tool_call', { toolName: 'bash', input: { command: 'rm shutdown-not-executed' } });
+    await shutdownVisible; await emit('session_shutdown');
+    expect((await pending).some((value: any) => value?.block)).toBe(true);
+    lateAllow(); expect(state()).toBe(false);
+    expect(waits).toHaveLength(6);
+    for (let i = 0; i < waits.length; i += 2) {
+      expect(waits[i].active).toBe(true); expect(waits[i + 1]).toEqual({ ...waits[i], active: false });
+    }
+    expect(new Set(waits.filter(wait => wait.active).map(wait => wait.waitId)).size).toBe(3);
+  } finally { release(); await pending; await emit('session_shutdown'); }
+});
+
 test('main, foreground and background children use one root UI; no model arbitrates approval', async () => {
   const prompts: string[] = [];
-  let answers: (string | ((options: string[]) => string))[] = [];
+  const permissionScreens: string[] = [];
+  const permissionOptions: any[] = [];
+  let answers: (string | { action: string; note: string } | ((options: string[]) => string))[] = [];
+  let inspected = '';
   let questionResult: any = { kind: 'selection', selections: ['8080'], comment: 'Only bind localhost' };
   function session(ui: boolean) {
     const bus = new EventEmitter();
     const hooks = new Map<string, Function[]>();
     const commands = new Map<string, any>();
     const tools = new Map<string, any>();
+    const shortcuts = new Map<string, any>();
     const terminalInputs = new Set<(data: string) => void>();
+    const messages: any[] = [];
+    let draft = '';
     const pi: any = {
       events: { emit: (name: string, data: any) => bus.emit(name, data), on: (name: string, fn: any) => { bus.on(name, fn); return () => bus.off(name, fn); } },
       on: (name: string, fn: Function) => { hooks.set(name, [...(hooks.get(name) ?? []), fn]); },
       registerCommand: (name: string, value: any) => commands.set(name, value),
+      registerShortcut: (key: string, value: any) => shortcuts.set(key, value),
       registerTool: (tool: any) => tools.set(tool.name, tool), getAllTools: () => [...tools.values()],
+      sendMessage: (message: any, options: any) => messages.push({ message, options }),
     };
     const ctx: any = {
       hasUI: ui, mode: ui ? 'tui' : 'print', cwd: '/tmp', signal: new AbortController().signal,
       sessionManager: { getSessionId: () => id },
-      ui: { select: async (title: string, options: string[]) => { if (!ui) throw new Error('child must not show a headless dialog'); prompts.push(title); const answer = answers.shift(); return typeof answer === 'function' ? answer(options) : answer ?? 'Allow once'; },
-        custom: async () => { if (!ui) throw new Error('child must not render questions'); return questionResult; },
+      ui: { select: async (title: string, options: string[]) => { if (!ui) throw new Error('child must not show a headless dialog'); prompts.push(title); permissionScreens.push(options.join('\n')); const answer = answers.shift(); return typeof answer === 'function' ? answer(options) : answer ?? 'Allow once'; },
+        custom: async (factory: any, options: any) => {
+          if (!ui) throw new Error('child must not render questions');
+          let reply: any;
+          const component = factory({ terminal: { rows: 100, columns: 100 }, requestRender() {} }, getThemeByName('dark'), { matches: () => false, getKeys: () => [] }, (value: any) => { reply = value; });
+          if (!(component instanceof PermissionPrompt)) return questionResult;
+          permissionOptions.push(options);
+          const actions = ['Allow once', 'Deny', 'Remember permission…', 'Allow all for this session…', 'Other…', 'View full request'];
+          const lines = component.render(100);
+          prompts.push(lines.slice(1, 3).join('\n')); permissionScreens.push(lines.join('\n'));
+          let answer = answers.shift() ?? 'Allow once';
+          if (answer === 'View full request') {
+            component.handleInput('v');
+            inspected = component.render(100).join('\n');
+            component.handleInput('\u001b');
+            answer = answers.shift() ?? 'Allow once';
+          }
+          const selected = typeof answer === 'function' ? answer(actions) : typeof answer === 'string' ? answer : answer.action;
+          for (let i = 0; i < actions.indexOf(selected); i++) component.handleInput('\u001b[B');
+          if (typeof answer === 'object') {
+            component.handleInput('n'); component.handleInput(answer.note); component.handleInput('\r');
+          }
+          component.handleInput('\r');
+          return reply;
+        },
         input: async (title: string) => { if (!ui) throw new Error('child must not collect notes'); expect(title).toBe('Optional overall note'); return 'Keep it local'; },
+        getEditorText: () => draft,
+        setEditorText: (text: string) => { draft = text; },
         onTerminalInput: (fn: (data: string) => void) => { terminalInputs.add(fn); return () => { terminalInputs.delete(fn); }; },
         confirm: async () => true, setStatus: () => {}, notify: () => {} },
     };
@@ -201,7 +288,7 @@ test('main, foreground and background children use one root UI; no model arbitra
       for (const fn of hooks.get(name) ?? []) results.push(await fn(event, ctx));
       return results;
     };
-    return { pi, ctx, emit, id, commands, tools, type: (data: string) => { for (const fn of terminalInputs) fn(data); } };
+    return { pi, ctx, emit, id, commands, tools, shortcuts, messages, type: (data: string) => { for (const fn of terminalInputs) fn(data); } };
   }
   const root = session(true);
   const children: ReturnType<typeof session>[] = [];
@@ -209,9 +296,22 @@ test('main, foreground and background children use one root UI; no model arbitra
   try {
     await root.emit('session_start');
     await root.emit('tool_call', { toolName: 'todo', input: { action: 'list' } });
+    for (const source of ['session', 'lsp']) {
+      const result = await root.emit('tool_call', { toolName: 'lens_diagnostics', input: { source, scope: 'paths', paths: ['src/app.ts'] } });
+      expect(result.every(x => x === undefined)).toBe(true);
+    }
+    await root.emit('tool_call', { toolName: 'lsp_navigation', input: { operation: 'references', file: 'src/app.ts', line: 1, character: 0 } });
     expect(prompts).toEqual([]);
+    answers = ['Deny'];
+    const rename = await root.emit('tool_call', { toolName: 'lsp_navigation', input: { operation: 'rename', newName: 'changed' } });
+    expect(rename.some(x => x?.block)).toBe(true);
+    expect(permissionOptions[0]).toMatchObject({ overlay: true, overlayOptions: { anchor: 'center', width: '92%', maxHeight: '85%', margin: 1 } });
+    expect(prompts[0]).toContain('lsp_navigation');
+    expect(permissionScreens[0]!.indexOf('Allow once')).toBeLessThan(permissionScreens[0]!.indexOf('Deny'));
+    expect(permissionScreens[0]).toContain('Other');
+    prompts.length = 0;
     const carrier = resolveRequiredChildExtensions(root.id)[0]!.path;
-    const childExtension = await import(carrier);
+    const childExtension: any = await loadLocal.import(carrier);
     for (const background of [false, true]) {
       const child = session(false); children.push(child);
       // Background children load ambient extensions first. Foreground ones do not.
@@ -239,6 +339,34 @@ test('main, foreground and background children use one root UI; no model arbitra
     expect(await brokerDecision).toBe('allow_once');
     expect(prompts.length).toBe(4);
     expect(prompts[3]).toContain('mcp:nuxt:lookup');
+    const promptCount = prompts.length;
+    answers = [{ action: 'Allow once', note: 'Main note only' }];
+    expect((await root.emit('tool_call', { toolName: 'bash', input: { command: 'echo main-note' } })).every(x => x === undefined)).toBe(true);
+    expect(root.messages.at(-1).message.content).toContain('Main note only');
+    // SDK triggerTurn:false queues current-run context after tool results;
+    // deliverAs:nextTurn would delay this until another human prompt.
+    expect(root.messages.at(-1).options).toEqual({ triggerTurn: false });
+    expect(children[0]!.messages).toEqual([]);
+    answers = [{ action: 'Other…', note: 'Use read instead' }];
+    const revision = await children[0]!.emit('tool_call', { toolName: 'write', input: { path: 'revise.txt', content: 'not executed' } });
+    expect(revision.find(x => x?.block)?.reason).toContain('Use read instead');
+    expect(root.messages).toHaveLength(1);
+    answers = [{ action: 'Allow once', note: 'Child note only' }];
+    await children[1]!.emit('tool_call', { toolName: 'bash', input: { command: 'echo child-note' } });
+    expect(children[1]!.messages.at(-1).message.content).toContain('Child note only');
+    expect(root.messages).toHaveLength(1);
+    answers = [{ action: 'Deny', note: 'Do not call this server' }];
+    children[0]!.pi.events.emit('pi-mcp-adapter:tool-approval-request', {
+      serverName: 'nuxt', originalToolName: 'lookup', args: { query: 'child-mcp-note' }, origin: 'proxy',
+      claim: (fn: () => Promise<string>) => { brokerDecision = fn(); return true; },
+    });
+    expect(await brokerDecision).toBe('deny');
+    expect(children[0]!.messages.at(-1).message.content).toContain('Do not call this server');
+    expect(root.messages).toHaveLength(1);
+    // Keep existing queue/count expectations independent of these four additional approvals.
+    prompts.splice(promptCount);
+    const questionWaits: any[] = [];
+    const stopQuestionWaits = root.pi.events.on('local-permissions:human-wait:v1', (value: any) => questionWaits.push(value));
     const question = { collectGlobalNote: true, questions: [{ question: 'Which port?', header: 'Port', options: [{ label: '8080', description: 'Local development port' }, { label: '3000', description: 'Alternative port' }] }] };
     await root.emit('tool_call', { toolName: 'ask_user_question', input: question });
     expect(prompts.length).toBe(4); // Asking must not first request permission to ask.
@@ -251,6 +379,10 @@ test('main, foreground and background children use one root UI; no model arbitra
       expect(answer.details.globalNote).toBe('Keep it local');
       expect(answer.details.cancelled).toBe(false);
     }
+    expect(questionWaits).toHaveLength(4);
+    expect(questionWaits.every(wait => wait.kind === 'question' && wait.sessionId === root.id)).toBe(true);
+    expect(questionWaits.filter(wait => wait.active)).toHaveLength(2);
+    stopQuestionWaits();
     questionResult = { kind: 'freeform', text: 'Use a Unix socket instead' };
     const customAnswer = await children[1]!.tools.get('ask_user_question').execute('custom-check', question, new AbortController().signal, undefined, children[1]!.ctx);
     expect(customAnswer.details.answers[0].kind).toBe('custom');
@@ -263,7 +395,7 @@ test('main, foreground and background children use one root UI; no model arbitra
     try {
       await otherRoot.emit('session_start');
       const otherCarrier = resolveRequiredChildExtensions(otherRoot.id)[0]!.path;
-      await (await import(otherCarrier)).default(otherChild.pi);
+      await (await loadLocal.import(otherCarrier)).default(otherChild.pi);
       await otherChild.emit('session_start');
       const [first, second] = await Promise.all([
         children[0]!.tools.get('ask_user_question').execute('root-one', question, new AbortController().signal, undefined, children[0]!.ctx),
@@ -278,7 +410,8 @@ test('main, foreground and background children use one root UI; no model arbitra
     const originalCustom = root.ctx.ui.custom;
     let opened!: () => void, finishQuestion!: (result: any) => void;
     const visible = new Promise<void>(resolve => { opened = resolve; });
-    root.ctx.ui.custom = async () => { opened(); return new Promise(resolve => { finishQuestion = resolve; }); };
+    let heldOnce = false;
+    root.ctx.ui.custom = async (...args: any[]) => { if (heldOnce) return originalCustom(...args); heldOnce = true; opened(); return new Promise(resolve => { finishQuestion = resolve; }); };
     const heldQuestion = children[0]!.tools.get('ask_user_question').execute('queued-question', question, new AbortController().signal, undefined, children[0]!.ctx);
     await visible;
     const beforeWaiting = prompts.length;
@@ -321,14 +454,13 @@ test('main, foreground and background children use one root UI; no model arbitra
     await root.emit('tool_call', { toolName: 'bash', input: { command: 'echo ok > important.txt' } });
     expect(prompts.at(-1)).toContain('echo ok > important.txt');
     const hugeText = 'HUGE_FULL_PAYLOAD '.repeat(1000);
-    let inspected = '';
-    root.ctx.ui.editor = async (_title: string, text: string) => { inspected = text; return undefined; };
+    inspected = '';
     answers = ['View full request', 'Allow once'];
     await root.emit('tool_call', { toolName: 'edit', input: { path: 'large.ts', edits: [{ oldText: 'old', newText: hugeText }] } });
     expect(prompts.at(-1)?.length).toBeLessThan(500);
     expect(prompts.at(-1)).toContain('large.ts');
     expect(prompts.at(-1)).not.toContain('HUGE_FULL_PAYLOAD');
-    expect(inspected).toContain(hugeText);
+    expect(inspected).toContain('HUGE_FULL_PAYLOAD');
 
     // No focus-stealing prompt until the last keystroke is quiet. Cancellation
     // must not make a deferred child approval appear later.
@@ -353,6 +485,39 @@ test('main, foreground and background children use one root UI; no model arbitra
     await Bun.sleep(90);
     expect(prompts.length).toBe(beforeTyping + 1);
     children[0]!.ctx.signal = new AbortController().signal;
+    // An unfinished draft must not block forever after typing becomes idle.
+    const beforeDraft = prompts.length;
+    root.ctx.ui.setEditorText('unfinished follow-up');
+    root.type('x');
+    const draftApproval = children[0]!.emit('tool_call', { toolName: 'bash', input: { command: 'rm draft-check' } });
+    await Bun.sleep(30);
+    expect(prompts.length).toBe(beforeDraft);
+    root.type('y');
+    await Bun.sleep(30);
+    expect(prompts.length).toBe(beforeDraft);
+    await Bun.sleep(100);
+    expect(prompts.length).toBe(beforeDraft + 1);
+    await draftApproval;
+    expect(root.ctx.ui.getEditorText()).toBe('unfinished follow-up');
+
+    // User-invoked managers keep focus even after typing becomes idle.
+    root.pi.events.emit('local-permissions:ui-lease', { id: 'test-stash', active: true });
+    root.ctx.ui.setEditorText('another draft');
+    const questionAbort = new AbortController();
+    let questionOpened = false;
+    root.ctx.ui.custom = async () => { questionOpened = true; return questionResult; };
+    const draftQuestion = root.tools.get('ask_user_question').execute('draft-question', question, questionAbort.signal, undefined, root.ctx);
+    await Bun.sleep(130);
+    expect(questionOpened).toBe(false);
+    questionAbort.abort();
+    expect((await draftQuestion).details.cancelled).toBe(true);
+    root.pi.events.emit('local-permissions:ui-lease', { id: 'test-stash', active: false });
+    const idleQuestion = root.tools.get('ask_user_question').execute('idle-question', question, new AbortController().signal, undefined, root.ctx);
+    await idleQuestion;
+    expect(questionOpened).toBe(true);
+    expect(root.ctx.ui.getEditorText()).toBe('another draft');
+    root.ctx.ui.setEditorText('');
+    root.ctx.ui.custom = originalCustom;
     answers = ['Allow all for this session…'];
     const sessionGrant = await root.emit('tool_call', { toolName: 'bash', input: { command: 'rm session-grant-check' } });
     expect(sessionGrant.every(x => x === undefined)).toBe(true);
@@ -365,7 +530,54 @@ test('main, foreground and background children use one root UI; no model arbitra
     await root.commands.get('permissions').handler('revoke-session', root.ctx);
     await root.emit('tool_call', { toolName: 'bash', input: { command: 'rm revocation-check' } });
     expect(prompts.length).toBe(afterSessionGrant + 1);
+    // Command and keyboard toggle share the confirmed, memory-only root grant.
+    const savedConfig = JSON.stringify({ version: 1, mode: 'destructive', rememberScope: 'project', rules: [{ id: 'always-deny', action: 'deny', tool: 'bash', exact: hash({ command: 'rm protected-session-check' }) }] });
+    fs.writeFileSync(storedPath, savedConfig);
+    let confirmations = 0;
+    let confirmed = false;
+    const statuses: string[] = [];
+    root.ctx.ui.confirm = async () => { confirmations++; return confirmed; };
+    root.ctx.ui.setStatus = (key: string, value: string) => { if (key === 'permissions') statuses.push(value); };
+    const toggle = () => root.commands.get('permissions').handler('toggle', root.ctx);
+    root.pi.events.emit('local-permissions:ui-lease', { id: 'diff-review:toggle-check', active: true });
+    const waitingToggle = toggle();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    expect(confirmations).toBe(0);
+    root.pi.events.emit('local-permissions:ui-lease', { id: 'diff-review:toggle-check', active: false });
+    await waitingToggle;
+    expect(confirmations).toBe(1);
+    const beforeToggle = prompts.length;
+    await root.emit('tool_call', { toolName: 'bash', input: { command: 'rm rejected-toggle-check' } });
+    expect(prompts.length).toBe(beforeToggle + 1);
+    confirmed = true;
+    const shortcut = root.shortcuts.get('alt+shift+a');
+    expect(shortcut).toBeDefined();
+    await shortcut.handler(root.ctx);
+    expect(confirmations).toBe(2);
+    expect(statuses.at(-1)).toBe('session-all');
+    await children[1]!.emit('tool_call', { toolName: 'bash', input: { command: 'rm confirmed-toggle-check' } });
+    expect(prompts.length).toBe(beforeToggle + 1);
+    expect((await children[0]!.emit('tool_call', { toolName: 'bash', input: { command: 'rm protected-session-check' } })).some(x => x?.block)).toBe(true);
+    await toggle();
+    expect(confirmations).toBe(2);
+    expect(statuses.at(-1)).toBe('destructive');
+    await root.emit('tool_call', { toolName: 'bash', input: { command: 'rm disabled-toggle-check' } });
+    expect(prompts.length).toBe(beforeToggle + 2);
+    expect(fs.readFileSync(storedPath, 'utf8')).toBe(savedConfig);
+    expect(root.ctx.ui.getEditorText()).toBe('');
+
+    // A late affirmative answer after shutdown cannot enable a stale session.
+    let openedToggle!: () => void, finishToggle!: (value: boolean) => void;
+    const toggleVisible = new Promise<void>(resolve => { openedToggle = resolve; });
+    root.ctx.ui.confirm = async () => { openedToggle(); return new Promise(resolve => { finishToggle = resolve; }); };
+    const pendingToggle = shortcut.handler(root.ctx);
+    await toggleVisible;
+    const queuedToggle = shortcut.handler(root.ctx);
     await root.emit('session_shutdown');
+    finishToggle(true);
+    await Promise.all([pendingToggle, queuedToggle]);
+    expect(statuses.at(-1)).toBe('destructive');
+    expect(fs.readFileSync(storedPath, 'utf8')).toBe(savedConfig);
     const closed = await children[0]!.emit('tool_call', { toolName: 'bash', input: { command: 'git status' } });
     expect(closed.some(x => x?.block === true)).toBe(true);
     const unanswered = await children[0]!.tools.get('ask_user_question').execute('closed-question', question, new AbortController().signal, undefined, children[0]!.ctx);
@@ -380,6 +592,8 @@ test('main, foreground and background children use one root UI; no model arbitra
 test('installed Pi SDK loads the extension through its real loader and blocks unmanaged headless writes', async () => {
   const { DefaultResourceLoader, SettingsManager, createAgentSession, SessionManager } = await import('@earendil-works/pi-coding-agent');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'permissions-sdk-'));
+  fs.mkdirSync(path.join(testAgentDir, 'permissions'), { recursive: true });
+  fs.writeFileSync(path.join(testAgentDir, 'permissions/config.json'), JSON.stringify({ version: 1, mode: 'strict', rememberScope: 'project', rules: [] }));
   let session: any;
   try {
     const settingsManager = SettingsManager.inMemory({ packages: [] });

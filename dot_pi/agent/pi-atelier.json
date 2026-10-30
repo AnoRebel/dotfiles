@@ -1,0 +1,10 @@
+{
+  "preset": "editorial",
+  "nerdFont": true,
+  "density": "comfortable",
+  "showSidebarOnStartup": true,
+  "showSidebarToolNames": false,
+  "contextWarning": 70,
+  "contextDanger": 90,
+  "completionNotifications": true
+}
