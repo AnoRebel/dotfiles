@@ -104,3 +104,6 @@ metadata = true
 enable_md5_checksum = false
 # Zoxide support for the fast navigation
 zoxide_support = true
+
+# Open files with a specific command, by extension. Must stay last in the file.
+[open_with]

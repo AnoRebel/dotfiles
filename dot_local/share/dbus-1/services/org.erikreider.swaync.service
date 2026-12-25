@@ -1,0 +1,5 @@
+# AnoShell: stops D-Bus from starting swaync as the notification service.
+# AnoShell shows notifications itself; see ~/.config/anoshell/NOTES-swaync.md.
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/bin/false

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/runkids/skillshare/main/schemas/config.schema.json
+sources:
+  skills: ~/.config/skillshare/skills
+  agents: ~/.config/skillshare/agents
+git_root: root
+mode: copy
+# One shared folder. Codex, opencode, Crush, Gemini and pi read ~/.agents/skills
+# themselves. Claude Code only reads its own folder, so it gets links.
+targets:
+  universal:
+    skills:
+      path: ~/.agents/skills
+  claude:
+    skills:
+      path: ~/.claude/skills
+      mode: merge
+ignore:
+  - .DS_Store
+  - .git/
+  - __pycache__/
+audit:
+  block_threshold: CRITICAL

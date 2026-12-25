@@ -1,3 +1,5 @@
 # Official packages that replace something installed by hand on the old PC
 ollama                             # Runs AI models locally
 fuse2                              # Lets AppImages start
+perl-image-exiftool                # File details in superfile
+mediainfo                          # "Show media info" in yazi

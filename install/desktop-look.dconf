@@ -1,0 +1,13 @@
+[/]
+color-scheme='prefer-dark'
+cursor-size=16
+cursor-theme='Qogir'
+font-antialiasing='grayscale'
+font-hinting='slight'
+font-name='UbuntuSans Nerd Font 11'
+font-rgba-order='rgb'
+gtk-theme='Abyssal-tokyonight'
+icon-theme='Papirus'
+text-scaling-factor=1.0
+toolbar-icons-size='large'
+toolbar-style='both-horiz'

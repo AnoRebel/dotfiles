@@ -327,11 +327,10 @@ hovered = { fg = "${background}", bg = "${color4}" }
 
 # ── Help ─────────────────────────────────────────────────────────────
 [help]
-on      = { fg = "${color4}" }
-run     = { fg = "${color5}" }
-desc    = { fg = "${foreground}" }
+border  = { fg = "${color4}" }
+chord   = { fg = "${color4}" }
+action  = { fg = "${foreground}" }
 hovered = { fg = "${background}", bg = "${color4}" }
-footer  = { fg = "${color8}" }
 
 # ── File types ───────────────────────────────────────────────────────
 [filetype]
@@ -399,6 +398,7 @@ file_panel_bg = "${background}"
 file_panel_border = "${color8}"
 file_panel_border_active = "${color4}"
 file_panel_top_directory_icon = "${color2}"
+directory_icon_color = "${color4}"
 file_panel_top_path = "${color4}"
 file_panel_item_selected_fg = "${color5}"
 file_panel_item_selected_bg = "${background}"

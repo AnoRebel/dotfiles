@@ -171,6 +171,9 @@ step_dev() {
 step_editors() {
     enabled "$APPS_EDITORS" || return 0
     has claude || fetch_run https://claude.ai/install.sh || failed "Claude Code"
+    # AI skills: one set in ~/.agents/skills for every tool. skillshare fetches the ones from GitHub
+    has skillshare || fetch_run https://raw.githubusercontent.com/runkids/skillshare/main/install.sh || failed skillshare
+    ! has skillshare || { try skillshare install && skillshare sync; } || failed "AI skills (run: skillshare install && skillshare sync)"
     has avim || fetch_run https://raw.githubusercontent.com/AnoRebel/AnoNvim/main/.install/installer.sh || failed AnoNvim
     if ! has hx && has cargo; then   # Helix with Steel plugins, built from source
         { [[ -d $HOME/helix ]] || try git clone -q https://github.com/mattwparas/helix.git "$HOME/helix"; } \
@@ -218,6 +221,7 @@ step_services() {
 }
 
 step_themes() { # login screen, boot screen, boot menu
+    dconf load /org/gnome/desktop/interface/ < "$HERE/desktop-look.dconf" || warn "couldn't set the theme, font and cursor"
     if [[ -n $SDDM_THEME ]]; then
         local q=/opt/ano/qylock t
         [[ -d $q ]] || { sudo install -d -o "$USER" -g "$USER" /opt/ano; try git clone -q --depth 1 https://github.com/Darkkal44/qylock.git $q; }

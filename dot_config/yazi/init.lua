@@ -1,26 +1,19 @@
-require("git"):setup()
+require("git"):setup({ order = 1500 })
+require("full-border"):setup({ set = "rounded" })
 
-require("full-border"):setup({
-	-- Available values: ui.Border.PLAIN, ui.Border.ROUNDED
-	type = ui.Border.ROUNDED,
-})
-
+-- Local plugins, kept in the dotfiles
 require("folder-rules"):setup()
-
 require("current-size"):setup({
 	equal_ignore = { "~", "/", "/home" }, -- full path match
-	-- sub_ignore = {"~/deskenv/master","~/deskenv/dev"} -- sub path match
 })
 
+-- Show where symlinks point in the status bar
 function Status:name()
-	local h = self._tab.current.hovered
+	local h = self._current.hovered
 	if not h then
-		return ui.Line({})
+		return ""
 	end
 
-	local linked = ""
-	if h.link_to ~= nil then
-		linked = " -> " .. tostring(h.link_to)
-	end
-	return ui.Line(" " .. h.name .. linked)
+	local linked = h.link_to and (" -> " .. tostring(h.link_to)) or ""
+	return " " .. ui.printable(h.name .. linked)
 end

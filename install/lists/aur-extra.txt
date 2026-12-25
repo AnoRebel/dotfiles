@@ -15,3 +15,4 @@ simpmusic-bin                      # YouTube Music client
 voiden-appimage                    # API client and documentation in Markdown
 warp-terminal-bin                  # Terminal with AI features
 yakit-bin                          # Security testing workbench
+qogir-cursor-theme                 # Qogir mouse cursor

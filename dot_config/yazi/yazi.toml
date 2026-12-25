@@ -1,33 +1,21 @@
+# Only what differs from yazi's defaults: https://yazi-rs.github.io/docs/configuration/yazi
+# Plugins are listed in package.toml; `ya pkg install` fetches them, `ya pkg upgrade` updates them.
+
 [plugin]
 prepend_previewers = [
-  { mime = "audio/*",   run = "exifaudio"},
-  # { mime = "image/*", run = "mediainfo"},
-  # { mime = "{image,audio,video}/*", run = "mediainfo"},
-  { mime = "application/subrip", run = "mediainfo"},
-  { mime = "application/bittorrent", run = "torrent-preview"},
-  { mime = "*.torrent", run = "torrent-preview"},
-  { mime = "text/markdown", name = "*.md", run = "glow" },
-  { mime = "text/csv", run = "duckdb" },
-  { mime = "text/tsv", name = ".tsv", run = "duckdb" },
-  { mime = "parquet", name = "*.parquet", run = "duckdb" },
-  # Archive previewer
-	{ mime = "application/{*zip,tar,bzip*,7z-compressed,rar,xz}",            run = "ouch" },
-  { mime = "*", name = "*/", run = "eza-preview" },
-]
-prepend_preloaders = [
-  { mime = "text/csv", run = "duckdb", multi = false },
-  { mime = "text/tsv", name = ".tsv", run = "duckdb", multi = false },
-  { mime = "parquet", name = "*.parquet", run = "duckdb", multi = false },
+	{ url = "*/", run = "eza-preview" },
+	{ url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"' },
+	{ url = "*.{csv,tsv}", run = 'piper -- nu --no-config-file -c "open \"$1\" | first 100 | table --width $w"' },
+	{ url = "*.torrent", run = 'piper -- aria2c --show-files "$1"' },
+	{ mime = "audio/*", run = 'piper -- ffprobe -hide_banner -pretty "$1" 2>&1' },
+	{ mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}", run = "ouch" },
 ]
 prepend_fetchers = [
-  { id = "git", name = "*", run = "git", group = "git", mime = "git" },
-  { id = "git", name = "*/", run = "git", group = "git", mime = "git" },
-  { id = "current-size", name = "*/", run = "current-size", prio = "normal", group = "current-size", mime = "*" },
-	{ id = "current-size", name = "*", run = "current-size",prio = "normal", group = "current-size", mime = "*" },
+	{ url = "*", run = "git", group = "git" },
+	{ url = "*/", run = "git", group = "git" },
 ]
 
 [opener]
 extract = [
-	{ run = 'ouch d -y "%*"', desc = "Extract here with ouch", for = "windows" },
-	{ run = 'ouch d -y "$@"', desc = "Extract here with ouch", for = "unix" },
+	{ run = "ouch d -y %s", desc = "Extract here with ouch", for = "unix" },
 ]

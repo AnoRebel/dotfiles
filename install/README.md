@@ -79,10 +79,10 @@ The disk isn't encrypted, like on the old PC.
 | `desktop` | The desktops you picked, and the login screen |
 | `aur`, `flatpak`, `appimages`, `fonts` | The rest of the apps |
 | `dev` | mise (Node, Go, Elixir, Neovim), uv, Rust, Bun, nub, and their command-line tools |
-| `editors` | AnoNvim, Helix with plugins, Claude Code |
+| `editors` | AnoNvim, Helix with plugins, Claude Code, AI skills |
 | `etc` | `/etc`: keyboard (Caps Lock = Ctrl or Esc), restart after a crash, monthly disk check, nix, Ollama. The original is kept as `FILE.before-install` |
 | `services` | Groups, and services such as Docker, printing, Bluetooth and NetBird |
-| `themes` | Login screen, boot screen, boot menu |
+| `themes` | Theme, font and cursor, login screen, boot screen, boot menu |
 | `anoshell` | [AnoShell](https://github.com/AnoRebel/AnoShell) |
 
 AUR packages are written by other users, and `yay` runs them without asking during setup. Look at
@@ -94,6 +94,23 @@ AUR packages are written by other users, and `yay` runs them without asking duri
 grep -ri screenshot lists/
 ```
 `pacman.txt` = `pacman -S NAME`, `aur*.txt` = `yay -S NAME`; the top of each other list says how.
+
+## What the dotfiles leave out on purpose
+
+Things that come from GitHub are downloaded, not copied. Only your changes are kept here.
+
+| | Kept here | Downloaded by |
+|---|---|---|
+| avim (AnoNvim) | `~/.config/avim`: plugin versions, MCP servers | its installer |
+| Other Neovim setups (`nvims`) | your changed files | `run_before_10-neovim-configs.sh` |
+| yazi | config, own plugins, `package.toml` | `ya pkg install` (`ya pkg upgrade` updates) |
+| zsh plugins | `plugins.txt` | `zsh-plugins` |
+| AI skills | the ones with no download left, and the list of the rest | `skillshare install` |
+
+**AI skills** live once in `~/.config/skillshare/skills`. `skillshare sync` puts them in
+`~/.agents/skills`, which Codex, opencode, Crush, Gemini and pi read; Claude Code gets links.
+After adding one (`skillshare install OWNER/REPO`), run `skillshare sync`, then
+`chezmoi re-add ~/.config/skillshare/skills/.metadata.json`.
 
 ## Shells
 

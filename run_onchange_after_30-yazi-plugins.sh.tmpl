@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Runs when the plugin list changes: {{ include "dot_config/yazi/package.toml" | sha256sum }}
+command -v ya >/dev/null || exit 0
+ya pkg install || echo "Some yazi plugins couldn't be downloaded. Run: ya pkg install" >&2

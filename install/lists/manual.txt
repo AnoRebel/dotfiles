@@ -37,5 +37,7 @@ Copy from the old PC yourself (private or large, so not in a public repository)
   ~/.config/chezmoi/key-pq.txt and key.txt       keep a copy somewhere safe today
   /opt/selfhosting                               compose files for Arcane, Dockhand, Floci, Postgres
   Docker volumes and virtual machines            if you want their data
-  ~/.npmrc, ~/.config/avim/*.key                 tokens left out of the dotfiles
+  ~/.npmrc                                       npm token, left out of the dotfiles
+  ~/.config/avim/*.key                           avim's AI keys, left out of the dotfiles
+  ~/.config/avim/dbee, ~/.config/nvim/dbee       saved database connections, with passwords
   ~/adminer, ~/cloneit

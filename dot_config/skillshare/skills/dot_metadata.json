@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "entries": {
+    "_OpenSpec": {
+      "source": "https://github.com/Fission-AI/OpenSpec.git",
+      "tracked": true,
+      "branch": "main"
+    },
+    "_archify": {
+      "source": "https://github.com/tt-a1i/archify.git",
+      "tracked": true,
+      "branch": "main"
+    },
+    "_blader-humanizer": {
+      "source": "https://github.com/blader/humanizer.git",
+      "tracked": true,
+      "branch": "main",
+      "file_hashes": {
+        ".claude-plugin/marketplace.json": "sha256:e539740285b660d2288a38b6d9b237396c6769828c671c46b9f91e760db6cc29",
+        ".claude-plugin/plugin.json": "sha256:7c7e020ce1f0eb9dcf888710cf7129ede8c3c862ae690ce6714763398f12c783",
+        ".cursor-plugin/plugin.json": "sha256:d1e0b50594cf4bbe57fd164b771b401713a91b76b5a213ebe8f4558bb2036546",
+        ".github/ISSUE_TEMPLATE/config.yml": "sha256:cb7e95de7606d07654024c8d47916796b307033e23ddb2b0a821a9bf89e999ef",
+        ".github/ISSUE_TEMPLATE/new-pattern.yml": "sha256:7436d578fa0056a09da5da6da950a03cb49f3ce27cf268ae295eb3d7ca19f604",
+        ".github/ISSUE_TEMPLATE/rewrite-problem.yml": "sha256:ecfe5e82c5b6d44683e0cb63cfad117dfdd16e30cc6f03510ef335414eea4947",
+        ".github/workflows/validate.yml": "sha256:f2d6a8780fb0b3cf6fa7d2ffccd72d0fc8bee29b4e63ea0fd65924712c9055fd",
+        "AGENTS.md": "sha256:de84a449da400454df1225ddb1ced728c35bf0be7811b239e3370c7dbe1f4e69",
+        "CHANGELOG.md": "sha256:b3591fe203429f1a6bd2f713c79272e9a8e58a487843d0908d2bbe0700722afa",
+        "LICENSE": "sha256:4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96",
+        "README.md": "sha256:500b53c0d29cd3219d160b5f9a109c0969f706aec74b49a4a081d2026ba48ec7",
+        "SKILL.md": "sha256:0612f1dfb1672b0ea9b97e139bf1f06cabe98d8b27424fe8ff01e1fb4cc99cad",
+        "agents/openai.yaml": "sha256:9d87ff83149a04f86a372948b8ee35fa249de20923867bbc2a49304290aad736",
+        "scripts/validate-package.py": "sha256:941bd99e52b2ba21449719bb7969607ac8117e3dc173d0c9dfe64fd274c65938"
+      }
+    },
+    "_superpowers": {
+      "source": "https://github.com/obra/superpowers.git",
+      "tracked": true,
+      "branch": "main"
+    },
+    "_taste-skill": {
+      "source": "https://github.com/Leonxlnx/taste-skill.git",
+      "tracked": true,
+      "branch": "main"
+    },
+    "skillshare": {
+      "source": "github.com/runkids/skillshare/skills/skillshare",
+      "type": "github-subdir",
+      "installed_at": "2026-11-26T11:32:29.12521633+03:00",
+      "repo_url": "https://github.com/runkids/skillshare.git",
+      "subdir": "skills/skillshare",
+      "version": "d739a01",
+      "tree_hash": "f9f1fbd4f291d13cf0e094ceaabd699d454f6ae4",
+      "commit": "d739a014d5d9db842531bb8a910ee3993cf51ca0",
+      "file_hashes": {
+        "SKILL.md": "sha256:4b924aa104cfe38780814350fc076af6bd52fc92bbe3302d384fe990f46fafb1",
+        "references/TROUBLESHOOTING.md": "sha256:6964001f3f1fcbaadf0daae7478724ffd12196c20c7b3762876385670660cd99",
+        "references/audit-review.md": "sha256:8ce54d8440a56078da8d7a1849000ae985346c950de3c49164eab21049ff2924",
+        "references/audit.md": "sha256:d02da887bdc52a5656527400060fca9ccd3c9a409b8e92c79eb7eb3232398937",
+        "references/backup.md": "sha256:d794b66b18120cfaae0dcb3773031a08426895fd618d02393337a1eb57f98f6f",
+        "references/extras.md": "sha256:0845bb01f48b1ee6c91eee756319e301b224cec0f944b90dbee370934d0dbb57",
+        "references/hooks.md": "sha256:c38d962dbfe3cecacb26a275010f968a17650818c51ac3d7243d9f9fab607945",
+        "references/init.md": "sha256:bd5206d3f614c6c32b1c930cc07dd93fe893bb041838af12b612f17f55af78e3",
+        "references/install.md": "sha256:68d159a3c857b219e0bd91a503aabf7cadb82c6b499cf14bbfd0c94e8cbf51f4",
+        "references/log.md": "sha256:f726e59328ac1cb367cd7d5eaa257149d7f56ef5c650d9e0f9c7a091c0f9c442",
+        "references/mcp.md": "sha256:7763fe85ad9c440d98e6dcdc705e87c88782f0bb0a4f2d907d114675b2d31029",
+        "references/memory-review.md": "sha256:e9fabed005f282c6702788bfe1a01aeca986184d48eadccf3ef0e9f4e465f5e3",
+        "references/native-agents.md": "sha256:31b8b5255344310cf259dac99eff19e609ca3d6b99558e66a7cbe5033e2f02d4",
+        "references/plugins.md": "sha256:fa31c9f122f17ff83a6f67aa83f2d766a2d1a0e99084c80d4b0b26a2c582087b",
+        "references/status.md": "sha256:f6f88eeb1b6325a0fe6f390ccbf1db0f64d063fec43efe19beff8126ffbf8f9f",
+        "references/sync.md": "sha256:aa2740ae9f92181e318f077ae85250cc8041914dfea67123975de30730276511",
+        "references/targets.md": "sha256:f0b2db33056ee697402b3fbcc172379ab25490751237d0159168a56d6778613f",
+        "references/trash.md": "sha256:2c708df8e50b415b51713bddfbdb8ea95620e35ed49110946fcfcd0047c66945",
+        "scripts/run.sh": "sha256:e434ebdb7d3ae0b37c00ddc36687bc975da9e766b8cb863f9aed9a624ebbdfa9"
+      }
+    },
+    "translation": {
+      "source": "https://github.com/kostja94/marketing-skills.git/skills/content/translation",
+      "type": "github-subdir",
+      "installed_at": "2026-09-05T12:53:32.179353338+03:00",
+      "repo_url": "https://github.com/kostja94/marketing-skills.git",
+      "subdir": "skills/content/translation",
+      "version": "70987ba",
+      "tree_hash": "525b5644cb89d397bcd7fcb553737b9eea158a38",
+      "file_hashes": {
+        "SKILL.md": "sha256:78f5d4dab63820614bd37eaf5d3e86a88b26c2ebc4b5ef48d51d3a1b534e5354"
+      }
+    },
+    "visualise": {
+      "source": "https://github.com/bentossell/visualise.git",
+      "type": "github",
+      "branch": "main",
+      "installed_at": "2026-09-05T12:53:33.69116792+03:00",
+      "repo_url": "https://github.com/bentossell/visualise.git",
+      "version": "35cd185",
+      "file_hashes": {
+        "README.md": "sha256:b7f348185e88ee7156a8256639fc083765abc9c1ed998d05b0abd65bce5ee0fb",
+        "SKILL.md": "sha256:711d0d42b8e614bdf434a4ca046c9644f7dcaabe4c6dfbd3366848a37082c1da",
+        "references/charts.md": "sha256:8a027d3d1df442e46d7ef5084f10b7c08ba7995d46a0297b474d9b52702b456d",
+        "references/client-implementation.md": "sha256:6bb4c8df7c834c1a72f28757d2c09eaa28789428a76cc11d10dd3d92115a6b33",
+        "references/components.md": "sha256:c60dd90bddd6c96841a402b642756aae629d83071e00ccc871a9637e6680448a",
+        "references/design-system.md": "sha256:ffc5358284fb21e5c36a941a572234064853afa1eae4350d14ac337a6f4c950d",
+        "references/diagrams.md": "sha256:891b6361d368db2563b0d454c779030260c87d1ace25742cbeeecc5922a91ad1"
+      }
+    },
+    "api-security-best-practices": {
+      "source": "github.com/sickn33/antigravity-awesome-skills/skills/api-security-best-practices",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/sickn33/antigravity-awesome-skills.git",
+      "subdir": "skills/api-security-best-practices"
+    },
+    "better-auth-best-practices": {
+      "source": "github.com/better-auth/skills/better-auth/best-practices",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/better-auth/skills.git",
+      "subdir": "better-auth/best-practices",
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e"
+    },
+    "design-taste-frontend": {
+      "source": "github.com/Leonxlnx/taste-skill/skills/taste-skill",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/Leonxlnx/taste-skill.git",
+      "subdir": "skills/taste-skill"
+    },
+    "doc-coauthoring": {
+      "source": "github.com/anthropics/skills/skills/doc-coauthoring",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/anthropics/skills.git",
+      "subdir": "skills/doc-coauthoring"
+    },
+    "documentation-writer": {
+      "source": "github.com/github/awesome-copilot/skills/documentation-writer",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/github/awesome-copilot.git",
+      "subdir": "skills/documentation-writer"
+    },
+    "find-skills": {
+      "source": "github.com/vercel-labs/skills/skills/find-skills",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/vercel-labs/skills.git",
+      "subdir": "skills/find-skills",
+      "commit": "57217cf86ba38148a57af9e90d14a4c049558330"
+    },
+    "pinia": {
+      "source": "github.com/antfu/skills/skills/pinia",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/antfu/skills.git",
+      "subdir": "skills/pinia",
+      "commit": "4a6bb39e7b45e26402eb215393c51ccf5df1ca4c"
+    },
+    "security-review": {
+      "source": "github.com/affaan-m/everything-claude-code/skills/security-review",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/affaan-m/everything-claude-code.git",
+      "subdir": "skills/security-review",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53"
+    },
+    "snippe-integration": {
+      "source": "github.com/Neurotech-HQ/skills/snippe-integration",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/Neurotech-HQ/skills.git",
+      "subdir": "snippe-integration"
+    },
+    "vercel-react-best-practices": {
+      "source": "github.com/vercel-labs/agent-skills/skills/react-best-practices",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/vercel-labs/agent-skills.git",
+      "subdir": "skills/react-best-practices",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
+    },
+    "vue": {
+      "source": "github.com/antfu/skills/skills/vue",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/antfu/skills.git",
+      "subdir": "skills/vue",
+      "commit": "4a6bb39e7b45e26402eb215393c51ccf5df1ca4c"
+    },
+    "vue-best-practices": {
+      "source": "github.com/vuejs-ai/skills/skills/vue-best-practices",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/vuejs-ai/skills.git",
+      "subdir": "skills/vue-best-practices"
+    },
+    "vueuse-functions": {
+      "source": "github.com/vueuse/skills/skills/vueuse-functions",
+      "type": "github-subdir",
+      "repo_url": "https://github.com/vueuse/skills.git",
+      "subdir": "skills/vueuse-functions"
+    }
+  }
+}

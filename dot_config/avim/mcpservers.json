@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "sequential-thinking": {
+      "args": ["mcp-sequential-thinking"],
+      "command": "uvx"
+    },
+    "serena": {
+      "args": ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server"],
+      "command": "uvx"
+    },
+    "fetch": {
+      "args": ["mcp-server-fetch"],
+      "command": "uvx"
+    },
+    "tweakcn": {
+      "command": "npx",
+      "args": ["-y", "shadcn@canary", "registry:mcp"],
+      "env": {
+        "REGISTRY_URL": "https://tweakcn.com/r/themes/registry.json"
+      }
+    },
+    "shadcn": {
+      "args": ["@jpisnice/shadcn-ui-mcp-server", "--framework", "vue"],
+      "command": "npx"
+    }
+  },
+  "nativeMCPServers": []
+}
