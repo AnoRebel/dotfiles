@@ -1,0 +1,12 @@
+[Unit]
+Description=Monthly Btrfs scrub for %I
+Documentation=man:systemd.timer(5) man:btrfs-scrub(8)
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=2h
+AccuracySec=1h
+
+[Install]
+WantedBy=timers.target

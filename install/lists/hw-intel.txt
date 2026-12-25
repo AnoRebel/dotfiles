@@ -1,0 +1,8 @@
+# Only on PCs with Intel graphics or an Intel processor
+intel-gpu-tools                    # intel_gpu_top: what the graphics chip is doing
+intel-media-driver                 # Video decoding in hardware
+lib32-vulkan-intel                 # Vulkan for 32-bit games
+libvdpau-va-gl                     # Older video apps on the same decoder
+thermald                           # Keeps the processor from overheating
+vpl-gpu-rt                         # Video encoding (11th generation and newer)
+vulkan-intel                       # Vulkan driver

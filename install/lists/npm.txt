@@ -1,0 +1,12 @@
+# Node command-line tools: npm install -g NAME (https://www.npmjs.com/package/NAME)
+@agentclientprotocol/claude-agent-acp # An ACP-compatible coding agent powered by the Claude Agent SDK (TypeScript)
+castnow                            # commandline chromecast player
+@dokploy/cli                       # A CLI to manage dokploy server remotely
+hunkdiff                           # Desktop-inspired terminal diff viewer for understanding agent-authored changesets.
+mcp-hub                            # A manager server for MCP servers that handles process management and tool routing
+neovim                             # Nvim msgpack API client and remote plugin provider
+@openai/codex                      # Codex CLI is a coding agent from OpenAI that runs locally on your computer.
+opencode-orchestrator              # Mission continuity for OpenCode: an OpenCode 2 plugin that keeps a task and its unfinished work connected across turns u
+pi-acp                             # ACP adapter for pi coding agent
+@tobilu/qmd                        # Query Markup Documents - On-device hybrid search for markdown files with BM25, vector search, and LLM reranking
+@yaakapp/cli

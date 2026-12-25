@@ -1,0 +1,10 @@
+# Only on laptops: fingerprint reader, face login, rotation, pen
+fprintd                            # Fingerprint login; enroll with `fprintd-enroll`
+howdy-next                         # Face login with the infrared camera; set up with `sudo howdy add`
+iio-hyprland-git                   # Rotates the Hyprland screen with the laptop
+iio-niri                           # The same for niri
+iio-sensor-proxy                   # Reads the rotation and light sensors
+linux-enable-ir-emitter-beta       # Turns on the infrared light howdy needs
+squeekboard                        # On-screen keyboard
+wvkbd-deskintl                     # On-screen keyboard (the other one)
+xf86-input-wacom                   # Pen and touch input

@@ -1,0 +1,11 @@
+# Flatpaks from Flathub (https://flathub.org/apps/NAME)
+com.github.flxzt.rnote             # Sketch and take handwritten notes
+com.github.PintaProject.Pinta      # Edit images and paint digitally
+com.github.tchx84.Flatseal         # Manage Flatpak permissions
+de.haeckerfelix.Shortwave          # Listen to internet radio
+io.dbeaver.DBeaverCommunity        # Free Universal Database Tool
+io.github.kolunmi.Bazaar           # Discover and install apps
+io.github.linx_systems.ClamUI      # GUI for ClamAV
+io.n8n.Nod                         # The open source personal agent from n8n
+it.mijorus.gearlever               # Manage AppImages
+me.fouquet.Stencil                 # Rename batches of files

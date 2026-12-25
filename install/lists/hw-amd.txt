@@ -1,0 +1,3 @@
+# Only on PCs with AMD graphics
+lib32-vulkan-radeon                # Vulkan for 32-bit games
+vulkan-radeon                      # Vulkan driver

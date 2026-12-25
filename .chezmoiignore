@@ -11,3 +11,6 @@
 {{ $st := lstat (joinPath $.chezmoi.homeDir .) -}}
 {{ if and $st (eq $st.type "symlink") }}{{ . }}{{ end }}
 {{ end -}}
+
+# The installer for a new PC lives in this repository but is not a dotfile.
+install

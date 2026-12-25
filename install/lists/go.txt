@@ -1,0 +1,17 @@
+# Go tools: go install NAME@latest
+github.com/cweill/gotests/gotests
+github.com/evilmartians/lefthook/v2
+github.com/fatih/gomodifytags
+github.com/josharian/impl
+github.com/kisielk/errcheck
+github.com/koron/iferr
+github.com/nektos/act
+github.com/rhysd/actionlint/cmd/actionlint
+github.com/wailsapp/wails/v2/cmd/wails
+github.com/wailsapp/wails/v3/cmd/wails3
+golang.org/x/tools/cmd/goimports
+golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment
+golang.org/x/tools/gopls
+golang.org/x/vuln/cmd/govulncheck
+honnef.co/go/tools/cmd/staticcheck
+olexsmir.xyz/json2go/cmd/json2go

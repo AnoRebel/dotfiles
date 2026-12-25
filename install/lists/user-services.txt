@@ -1,0 +1,12 @@
+# User services to enable
+appimagelauncherd.service
+oo7-daemon.service
+p11-kit-server.socket
+pipewire-pulse.socket
+pipewire.socket
+podman.service
+podman.socket
+shelly-notifications.service
+speech-dispatcher.socket
+wireplumber.service
+xdg-user-dirs.service

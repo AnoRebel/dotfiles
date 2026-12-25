@@ -1,0 +1,11 @@
+# Apps with no good package: the newest AppImage goes to ~/Applications, where
+# AppImageLauncher adds them to the menu.
+# name          GitHub repository               file to pick (regular expression)   # what it is
+AppManager      kem-a/AppManager                x86_64\.AppImage$                   # Installs and updates AppImages
+BitChord        TeamBitChord/BitChord-PC        linux-x86_64\.AppImage$             # YouTube Music client
+Buzz            block/buzz                      ^Buzz_.*_amd64\.AppImage$           # Team chat with agents
+Cables          cables-gl/cables_electron       linux-x64\.AppImage$                # Visual programming for graphics
+P2P-Kiwi        mistweaverco/bananas            x86_64\.AppImage$                   # Screen sharing; was called Bananas
+SafeDiskCleaner cyb3rl00m/safe-disk-cleaner     x86_64\.AppImage$                   # Shows where space went and what is safe to delete
+ScrcpyGUI       kil0bit-kb/scrcpy-gui           amd64\.AppImage$                    # Android screen mirroring, newer than guiscrcpy
+TapesDeck       LilaccFlowerr/tapes-deck        x86_64\.AppImage$                   # Switch between whole desktop setups

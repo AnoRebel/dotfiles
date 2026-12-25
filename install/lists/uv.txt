@@ -1,0 +1,24 @@
+# Python command-line tools: uv tool install NAME (https://pypi.org/project/NAME)
+anipy-cli                          # Watch and Download anime from the comfort of your Terminal
+bagels                             # Powerful terminal expense tracker.
+btrview                            # View btrfs snapshot trees
+euporie                            # Euporie is a suite of terminal applications for interacting with Jupyter kernels
+git-filter-repo                    # Quickly rewrite git repository history
+graphifyy                          # AI coding assistant skill (Claude Code, CodeBuddy, Codex, OpenCode, Kilo Code, Cursor, Gemini CLI, Aider, OpenClaw, Factory Droid, Trae, Herm
+grub2-theme-preview                # Preview a GRUB 2.x theme using KVM/QEMU
+harlequin                          # The SQL IDE for Your Terminal.
+jupyterlab                         # JupyterLab computational environment
+llmfit                             # Hundreds of models & providers. One command to find what runs on your hardware.
+magic-wormhole                     # Securely transfer data between computers
+maigret                            # 🕵️‍♂️ Collect a dossier on a person by username from thousands of sites.
+marimo                             # A library for making reactive notebooks and apps
+notebook                           # Jupyter Notebook - A web-based notebook environment for interactive computing
+notify-send-py
+please-cli                         # A new tab page for your terminal
+poetry                             # Python dependency management and packaging made easy.
+posting                            # The modern API client that lives in your terminal.
+python-tgpt                        # Interact with AI without API key
+serena-agent                       # A powerful MCP toolkit for coding, providing semantic retrieval and editing capabilities - the IDE for your agent
+sherlock-project                   # Hunt down social media accounts by username across social networks
+subliminal                         # Subtitles, faster than your thoughts
+wlr-layout-ui                      # A tiny GUI to configure screen layouts on wayland

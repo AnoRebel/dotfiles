@@ -1,0 +1,41 @@
+# Things setup.sh can't do for you, roughly in the order you'll want them.
+
+Accounts
+  Bitwarden / KeePassXC   sign in first: the rest of the passwords are there
+  gh auth login           GitHub (only if you installed without your age key)
+  netbird up              join your network
+  atuin login             shell history from your other PCs, then: atuin sync
+  wakatime                API key in ~/.wakatime.cfg (restored with the age key)
+  Claude Code, codex, vercel, turso, dokploy    each signs in the first time you run it
+  Zen, Brave, Helium      sign in to sync; Zen's profile isn't in the dotfiles
+
+Hardware
+  fprintd-enroll                          fingerprint
+  sudo linux-enable-ir-emitter configure  then: sudo howdy add   (face login)
+  sudo sensors-detect                     temperature sensors for lm_sensors
+  hp-setup                                HP printers; others appear by themselves
+
+Desktop
+  anos wizard             AnoShell's own first-time setup
+  Hyprland plugins        inside Hyprland: hyprpm update, then
+                          hyprpm add https://github.com/yayuuu/hyprland-scroll-overview
+                          hyprpm add https://github.com/virtcode/hypr-dynamic-cursors
+                          hyprpm enable scrolloverview; hyprpm enable dynamic-cursors
+  nix / home-manager      nix run home-manager/master -- switch   (config is in the dotfiles)
+  Timeshift               open it once and choose btrfs snapshots
+
+Apps that need your own copy
+  FontBase                https://fontba.se/downloads/linux  (AppImage; its AUR package is out of date)
+  Sizzy                   https://sizzy.co  (paid; sign in to download)
+  TwinDesk                not in the AUR; the old PC has the package twindesk-bin
+  Clave                   clave_v1.0.0_amd64.AppImage; no download page found, copy it from the old PC
+  MAKO Renderer           https://github.com/eugeniosegala/mako  (game frame generation)
+  Pi agent (pi, pi-bolt)  https://github.com/AnoRebel/pi-ano has your setup
+
+Copy from the old PC yourself (private or large, so not in a public repository)
+  ~/Code ~/Documents ~/Pictures ~/Videos
+  ~/.config/chezmoi/key-pq.txt and key.txt       keep a copy somewhere safe today
+  /opt/selfhosting                               compose files for Arcane, Dockhand, Floci, Postgres
+  Docker volumes and virtual machines            if you want their data
+  ~/.npmrc, ~/.config/avim/*.key                 tokens left out of the dotfiles
+  ~/adminer, ~/cloneit

@@ -1,0 +1,4 @@
+# Only on PCs with NVIDIA graphics (GTX 16 series and newer)
+lib32-nvidia-utils                 # 32-bit games
+nvidia-open-dkms                   # Driver, built for every installed kernel
+nvidia-utils                       # Libraries and nvidia-smi

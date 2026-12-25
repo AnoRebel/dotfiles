@@ -1,0 +1,3 @@
+# Official packages that replace something installed by hand on the old PC
+ollama                             # Runs AI models locally
+fuse2                              # Lets AppImages start

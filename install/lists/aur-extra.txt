@@ -1,0 +1,17 @@
+# AUR packages that replace what this PC has as hand-downloaded AppImages or scripts.
+# Same apps, but they update with everything else. Checked December 2026.
+bruno-bin                          # API client that keeps collections as files
+caido-desktop                      # Web security testing proxy
+etcher-bin                         # Write OS images to USB drives (no longer ships an AppImage)
+getnf                              # Installs Nerd Fonts
+guiscrcpy                          # Control an Android phone from the PC
+heaper-bin                         # Notes and files, local first
+logseq-desktop-bin                 # Notes and outliner (0.10, the version that keeps plain Markdown files)
+losslesscut-bin                    # Cut video and audio without re-encoding
+lsfg-vk-bin                        # Lossless Scaling frame generation for games
+paseo-desktop-bin                  # Run and watch coding agents
+sigma-file-manager-bin             # File manager
+simpmusic-bin                      # YouTube Music client
+voiden-appimage                    # API client and documentation in Markdown
+warp-terminal-bin                  # Terminal with AI features
+yakit-bin                          # Security testing workbench

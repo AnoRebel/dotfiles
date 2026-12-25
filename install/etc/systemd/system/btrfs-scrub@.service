@@ -1,0 +1,9 @@
+[Unit]
+Description=Btrfs scrub for %I
+Documentation=man:btrfs-scrub(8)
+ConditionPathIsMountPoint=%I
+
+[Service]
+Type=oneshot
+Nice=19
+ExecStart=/usr/bin/btrfs scrub start -B %I

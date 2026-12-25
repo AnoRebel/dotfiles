@@ -1,0 +1,115 @@
+# AUR packages (https://aur.archlinux.org/packages/NAME)
+abyssal-gtk-theme                  # Abyssal GTK theme (multiple palettes)
+albert-bin                         # A sophisticated standalone keyboard launcher. Binary version.
+appimagelauncher                   # Helper for running and integrating AppImages
+arc-gtk-theme                      # A flat theme with transparent elements for GTK 2,3,4 and Gnome-Shell
+arc-icon-theme                     # Arc icon theme. Official releases only.
+arc-solid-gtk-theme                # A flat theme for GTK 3, GTK 2 and Gnome-Shell (without transparency)
+aspnet-runtime-9.0                 # The ASP.NET Core runtime
+aspnet-targeting-pack-9.0          # The ASP.NET Core targeting pack
+bino                               # A video player with focus on 3D and Virtual Reality
+bitwarden-bin                      # A secure and free password manager for all of your devices.
+brave-bin                          # Web browser that blocks ads and trackers by default (binary release)
+bridge-utils                       # Utilities for configuring the Linux ethernet bridge
+catppuccin-gtk-theme-frappe        # Soothing pastel theme for GTK - Frappe
+catppuccin-gtk-theme-latte         # Soothing pastel theme for GTK3/4 - Latte
+catppuccin-gtk-theme-macchiato     # Soothing pastel theme for GTK - Macchiato
+catppuccin-gtk-theme-mocha         # Soothing pastel theme for GTK - Mocha
+celestial-gtk-theme                # A modern, customizable GTK theme with multiple color variants.
+cntb                               # Contabo Command Line Interface
+crush-bin                          # A powerful terminal-based AI assistant for developers, providing intelligent coding assistance directly in your terminal.
+dotnet-sdk-9.0                     # The .NET Core SDK
+dotnet-targeting-pack-9.0          # The .NET Core targeting pack
+dotool                             # Command to simulate input anywhere
+dragon-drop                        # Simple drag-and-drop source/sink for X or Wayland
+dxvk-bin                           # A Vulkan-based compatibility layer for Direct3D 9/10/11 which allows running 3D applications on Linux using Wine (Windows DLL binary files)
+edk2-ovmf-fedora                   # Firmware for Virtual Machines (x86_64) with Secure Boot enabled — from Fedora 46
+flat-remix-gtk                     # Flat Remix GTK theme is a pretty simple gtk window theme inspired on material design following a modern design using "flat" colors with high contrasts and sharp borders.
+fluent-gtk-theme                   # Fluent design GTK theme
+fluxcast-git                       # Stream your Linux desktop to a Smart TV via Miracast/WFD, DLNA, or Cast
+git-credential-manager-bin         # Secure, cross-platform Git credential storage with authentication to GitHub, Azure Repos, and other popular Git hosting services.
+gps-share                          # Utility to share your GPS device on local network
+graphite-gtk-theme                 # Graphite GTK Theme, by vinceliuice
+gtk-engine-murrine                 # GTK2 engine to make your desktop look like a 'murrina', an italian word meaning the art glass works done by Venicians glass blowers.
+hadolint-bin                       # Dockerfile linter, validate inline bash, written in Haskell
+handy-bin                          # A free, open source, and extensible speech-to-text application that works completely offline
+helium-browser-bin                 # Private, fast, and honest web browser based on Chromium (Latest/Stable)
+heroic-games-launcher-bin          # An Open Source Launcher for GOG, Epic Games and Amazon Games
+hypr-kdeconnect-fix-git            # RemoteDesktop portal bridge for KDE Connect remote input on Hyprland
+jamesdsp                           # An audio effect processor for PipeWire clients
+lib32-libdxvk                      # Vulkan-based implementation of D3D8, 9, 10 and 11 for Linux (32-bit)
+lib32-polkit                       # Application development toolkit for controlling system-wide privileges
+lib32-v4l-utils                    # Userspace tools and conversion library for Video 4 Linux (32-bit)
+libdxvk                            # Vulkan-based implementation of D3D8, 9, 10 and 11 for Linux
+linux-wifi-hotspot                 # Feature-rich wifi hotspot creator
+localsend-bin                      # An open source cross-platform alternative to AirDrop
+matugen-bin                        # A material you and base16 color generation tool with templates
+min-browser-bin                    # A fast, minimal browser that protects your privacy.(Prebuilt version.Use system-wide electron)
+mkchromecast-git                   # Cast Audio/Video to your Google Cast and Sonos Devices
+naps2-bin                          # NAPS2 - Not Another PDF Scanner. Scan documents to PDF and more, as simply as possible.
+nemo-engrampa                      # Archive management plugin for Nemo using engrampa
+nemo-mediainfo-tab                 # View media information from the properties tab
+nemo-meld-compare                  # Compare Actions using Meld for Nemo File Manager
+nemo-pdf-tools                     # Tools to work with PDF files from Nemo
+nemo-seahorse                      # PGP encryption and signing extension for Nemo
+nemo-webp-git                      # WebP image format support for thumbnails in Nemo
+netbird-bin                        # WireGuard-based mesh network
+netbird-ui-bin                     # Official GUI for the Netbird client
+ollaman-bin                        # A modern desktop GUI for managing and interacting with Ollama AI models
+open-tv-bin                        # Fast and powerful IPTV app
+otf-space-grotesk                  # Space Grotesk OTF font.
+overskride                         # A simple yet powerful bluetooth client
+paru                               # Feature packed AUR helper
+parui                              # Simple TUI frontend for paru or yay
+pikaur                             # AUR helper which asks all questions before installing/building. Inspired by pacaur, yaourt and yay.
+plymouth-theme-arch-slider-and-glow # Arch Linux themed Plymouth animation
+powershell-bin                     # A cross-platform automation and configuration tool/framework (binary package)
+pyprland                           # Enhance your Desktop with menus, easy monitor layout and other extensions (powerful hyprland scratchpads)
+pyradio                            # Internet radio player for the command line
+python-pynput                      # Python library to monitor and control user input devices
+python-pypdf2                      # Python library for manipulating pages of PDF files (legacy v2)
+python-pywal                       # Generate and change colorschemes on the fly
+python-soco                        # A Python library that allows you to control Sonos speakers programmatically
+quickemu                           # Quickly create and run optimised Windows, macOS and Linux desktop virtual machines.
+rcodesign-bin                      # Pure Rust Apple code signing and notarization tool
+rpcs3-bin                          # Open-source Sony PlayStation 3 Emulator (Latest Binary)
+rustdesk-bin                       # Yet another remote desktop software, written in Rust. Works out of the box, no configuration required.
+samba-util-bin                     # GUI and CLI for managing Samba shares, users and services.
+scooter-bin                        # An interactive find and replace in the terminal
+sddm-conf                          # Configuration editor for SDDM similar to sddm-config-editor, but written in C++
+shelly-bin                         # Shelly: A Modern Arch Package Manager (prebuilt binary)
+shelly-flatpak-backend-bin         # Optional native Flatpak backend for Shelly (prebuilt binary)
+simple-mtpfs                       # A FUSE filesystem that supports reading/writing from MTP devices
+spotube-fork-bin                   # Fork by marcos10pcs of Spotube, open source Music client that doesn't require Premium nor uses Electron! Available for both desktop & mobile!
+stacer-bin                         # Linux System Optimizer and Monitoring
+stretchly-bin                      # The break time reminder app
+svu-bin                            # Semantic Version Utility
+tapes-bin                          # Atomic dotfiles switcher for Linux and ricing (prebuilt binary)
+tfm-bin                            # 🖱️ Modern mouse-first terminal file manager
+ttf-google-sans                    # Google's signature family of fonts
+ttf-readex-pro                     # World-script expansion of Lexend font family
+ttf-twemoji                        # Truetype builds of Twemoji; Twitter Color Emoji for everyone.
+tuios-bin                          # Terminal UI Operating System - A terminal-based window manager with tmux-style keybindings
+turso-cli-bin                      # Command line interface to Turso.
+ulauncher                          # Application launcher for Linux
+ustreamer                          # Lightweight and fast MJPEG-HTTP streamer
+vercel                             # The command line interface for Vercel
+vicinae-bin                        # A focused launcher for your desktop — native, fast, extensible
+vkbasalt                           # A Vulkan post-processing layer. Some of the effects are CAS, FXAA, SMAA, deband.
+vocalinux-bin                      # Free, offline voice dictation for Linux (prebuilt AppImage)
+voxtype-bin                        # Push-to-talk voice-to-text for Linux (pre-built binaries)
+wakatime                           # Command line interface used by all WakaTime text editor plugins
+wayscriber-bin                     # Screen annotation tool for Wayland compositors (prebuilt binaries)
+wayscriber-configurator            # GUI configurator for wayscriber (GTK4/libadwaita)
+webtorrent-cli                     # The streaming torrent client. For the command line.
+whisrs-bin                         # Linux-first voice-to-text dictation tool, written in Rust (prebuilt binary)
+wlogout                            # Logout menu for wayland
+wl-screenrec                       # High performance hardware accelerated wlroots screen recorder
+wofi-emoji                         # Emoji picker for Wayland using wofi and wtype
+worktrunk-bin                      # CLI for git worktree management, designed for running AI agents in parallel
+xidel-bin                          # Command line tool to process HTML/XML/JSON locally or from online sources
+yaak-bin                           # Fast, offline and Git-friendly API client for HTTP, GraphQL, WebSockets, SSE, and gRPC (Pre-compiled version)
+yay-bin                            # Yet another yogurt. Pacman wrapper and AUR helper written in go. Pre-compiled.
+youtube-dl                         # A command-line program to download videos from YouTube.com and a few more sites
+zen-browser-bin                    # Official package for Zen, a privacy-focused, feature packed Firefox-based web browser
+zsh-nix-shell                      # zsh plugin to use zsh in nix-shell shells
