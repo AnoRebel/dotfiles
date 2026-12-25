@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs when the pins change: {{ include "dot_config/zsh/plugins.txt" | sha256sum }}
+"$HOME/.local/bin/zsh-plugins" || echo "Some shell plugins couldn't be downloaded. Run zsh-plugins again when you're online." >&2

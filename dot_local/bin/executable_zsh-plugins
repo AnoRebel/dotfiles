@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Shell plugins at the exact commits listed in ~/.config/zsh/plugins.txt.
+#   zsh-plugins               install what's missing and move the rest to its pin
+#   zsh-plugins list          show pins, and anything that differs from them
+#   zsh-plugins update [NAME] pin the newest commits (all, or e.g. fzf-tab) and install them
+# To undo an update: chezmoi apply ~/.config/zsh/plugins.txt && zsh-plugins
+# To keep one:       chezmoi add ~/.config/zsh/plugins.txt
+set -euo pipefail
+pins=${ZSH_PLUGINS_FILE:-$HOME/.config/zsh/plugins.txt}
+blesh=https://github.com/akinomyoga/ble.sh/releases/download/v0.4.0-devel3/ble-0.4.0-devel3.tar.xz
+
+head_of() { git -C "$1" rev-parse HEAD 2>/dev/null || true; }
+retry() { local i; for i in 1 2 3 4 5; do "$@" && return; sleep $((i * 2)); done; return 1; }
+each() { grep -vE '^\s*(#|$)' "$pins"; }
+
+sync() {
+    local repo want dir fail=0
+    while read -r repo want dir; do
+        dir=$HOME/$dir
+        # its own .git, not a parent's: the plugins live inside the oh-my-zsh checkout
+        [[ -e $dir/.git ]] || { mkdir -p "$dir"; git -C "$dir" init -q; git -C "$dir" remote add origin "https://github.com/$repo"; }
+        [[ $(head_of "$dir") == "$want" ]] && continue
+        echo "$repo -> ${want:0:9}"
+        # -c gc.auto=0: nothing left running when a script calls this
+        if git -C "$dir" cat-file -e "$want^{commit}" 2>/dev/null || retry git -C "$dir" -c gc.auto=0 fetch -q --depth 1 origin "$want"; then
+            [[ $want == HEAD ]] && want=FETCH_HEAD
+            git -C "$dir" checkout -q --detach "$want" || fail=1   # refuses rather than lose local edits
+        else fail=1; fi
+        ((fail)) && echo "  failed: $repo" >&2
+    done < <(each)
+    if [[ ! -f $HOME/.local/share/blesh/ble.sh ]]; then   # bash's suggestions and colours
+        echo "ble.sh"
+        local t; t=$(mktemp -d)
+        if retry curl -fsSL -o "$t/b" "$blesh"; then
+            mkdir -p "$HOME/.local/share/blesh"; tar xJf "$t/b" -C "$HOME/.local/share/blesh" --strip-components 1
+        else fail=1; fi
+        rm -r "$t"
+    fi
+    # p10k's git helper, or the first zsh waits while it downloads
+    local gs=$HOME/.oh-my-zsh/custom/themes/powerlevel10k/gitstatus/install
+    [[ ! -x $gs ]] || retry "$gs" >/dev/null || fail=1
+    return $fail
+}
+
+case ${1-sync} in
+sync) sync ;;
+list) each | while read -r repo want dir; do
+        now=$(head_of "$HOME/$dir"); note=
+        [[ $now == "$want" ]] || note="installed: ${now:0:9}"
+        printf '%-40s %.9s %s\n' "$repo" "$want" "$note"
+    done ;;
+update)
+    while read -r repo old _; do
+        [[ -z ${2-} || $repo == *"/$2" ]] || continue
+        new=$(git ls-remote "https://github.com/$repo" HEAD | cut -f1) || true
+        [[ $new =~ ^[0-9a-f]{40}$ ]] || { echo "$repo: couldn't read its newest commit, left alone" >&2; continue; }
+        [[ $new == "$old" ]] && continue
+        sed -i "\#^$repo #s#$old#$new#" "$pins"
+        echo "changes: https://github.com/$repo/compare/${old:0:9}...${new:0:9}"
+    done < <(each)
+    sync ;;
+*) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

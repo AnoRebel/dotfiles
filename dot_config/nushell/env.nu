@@ -8,15 +8,18 @@
 # Official pattern: save init output to a .nu file, then source/use it in config.nu.
 # If a tool isn't installed, write an empty file so `source` doesn't fail.
 
-let nu_conf = $nu.default-config-dir
+const autoload = ($nu.default-config-dir | path join "autoload")
+mkdir $autoload
 
-# mise — Official Nushell pattern (https://mise.jdx.dev/installing-mise)
-# Regenerate mise.nu on each shell start so hooks stay current with mise version
-if (which mise | is-not-empty) {
-    let mise_path = $nu.default-config-dir | path join "mise.nu"
-    ^mise activate nu | save -f $mise_path
+# Each installed tool writes its own setup; config loading picks the files up right after
+# this. A tool that isn't installed is skipped, so a new machine still starts.
+def tool-init [name: string, cmd: string, make: closure] {
+    let file = ($autoload | path join $"($name).nu")
+    if (which $cmd | is-empty) { rm -f $file; return }
+    let new = (do $make)
+    let old = (if ($file | path exists) { open --raw $file } else { "" })
+    if ($new | is-not-empty) and $new != $old { $new | save -f $file }
 }
-
 # =============================================================================
 # PATH CONFIGURATION (from .zshenv)
 # =============================================================================
@@ -56,6 +59,10 @@ if ($turso_path | path exists) { path add $turso_path }
 let bob_path = $"($env.HOME)/.local/share/bob/nvim-bin"
 if ($bob_path | path exists) { path add $bob_path }
 
+# nub + mise's tools
+path add '~/.nub/bin'
+path add '~/.local/share/mise/shims'
+
 # .NET tools
 path add '~/.dotnet/tools'
 
@@ -71,6 +78,22 @@ path add '~/.config/yarn/global/node_modules/.bin'
 
 # GHCup (Haskell)
 path add '~/.ghcup/bin'
+
+# =============================================================================
+# TOOLS (after PATH, so they can be found)
+# =============================================================================
+tool-init 00-atuin-proxy atuin { ^atuin pty-proxy init nu }
+# --no-infer: nushell 0.118 made it the default and warns about the flag
+tool-init 10-mise mise { ^mise activate nu | str replace --all " --no-infer" "" }
+tool-init 20-zoxide zoxide { ^zoxide init nushell }
+tool-init 30-fzf fzf { ^fzf --nushell }
+tool-init 40-wt wt { ^wt config shell init nu }
+tool-init 50-atuin atuin { ^atuin init nu --disable-up-arrow }
+# atuin saves each command in a short background job (auto_kill false): not a job to show
+tool-init 60-starship starship { ^starship init nu | str replace --all "(job list | length)" "(job list | where auto_kill? != false | length)" }
+
+# like p10k's transient prompt: finished commands keep only the ❯
+$env.TRANSIENT_PROMPT_COMMAND = {|| $"(ansi -e '38;5;76m')❯(ansi reset) " }
 
 # =============================================================================
 # ENVIRONMENT VARIABLES (from .zshrc)
@@ -99,7 +122,7 @@ if ($nix_share | path exists) {
 $env.ERL_AFLAGS = "-kernel shell_history enabled"
 # Dynamic KERL_CONFIGURE_OPTIONS (only set if pacman is available)
 if (which pacman | is-not-empty) {
-    let odbc_ver = (^pacman -Q unixodbc | split row ' ' | get 1)
+    let odbc_ver = (^pacman -Q unixodbc | complete | get stdout | split row ' ' | get 1? | default '' | str trim)
     $env.KERL_CONFIGURE_OPTIONS = $"--with-odbc=/var/lib/pacman/local/unixodbc-($odbc_ver)"
 }
 

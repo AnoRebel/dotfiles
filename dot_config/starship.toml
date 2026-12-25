@@ -1,0 +1,83 @@
+# Starship prompt that looks like ~/.p10k.zsh, shared by zsh, bash and nushell.
+# The path and git parts come from ~/.config/starship/segment.sh.
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = false
+command_timeout = 2000   # ms; a huge repository's git status gets this long
+format = """
+[╭─](240)  ${custom.left} [$fill](240) \
+$status$cmd_duration$jobs$direnv$python$conda$username$hostname${env_var.YAZI_LEVEL}$nix_shell$time
+[╰─](240)$character"""
+
+[custom.left]
+description = 'path and git'
+command = '~/.config/starship/segment.sh'
+when = true
+shell = ['bash', '--noprofile', '--norc']
+format = '$output'
+unsafe_no_escape = true
+
+[fill]
+symbol = '·'
+style = '240'
+
+[character]
+success_symbol = '[❯](76)'
+error_symbol = '[❯](196)'
+vimcmd_symbol = '[❮](76)'
+vimcmd_visual_symbol = '[V](76)'
+vimcmd_replace_symbol = '[▶](76)'
+vimcmd_replace_one_symbol = '[▶](76)'
+
+# Like p10k: a plain failure only turns the ❯ red; signals and failed pipes are spelled out.
+[status]
+disabled = false
+format = '([✘ $signal_name](160) )'
+pipestatus = true
+pipestatus_format = '[✘ $pipestatus](160) '
+pipestatus_separator = '|'
+pipestatus_segment_format = '$status'
+
+[cmd_duration]
+min_time = 3000
+format = 'took [ $duration](101) '
+
+[jobs]
+symbol = ''
+number_threshold = 99
+format = '[$symbol](70) '
+
+[time]
+disabled = false
+time_format = '%H:%M:%S'
+format = 'at [ $time](66) '
+
+[direnv]
+disabled = false
+format = '([$symbol$loaded](178) )'
+symbol = '▼'
+loaded_msg = ''
+unloaded_msg = ''
+
+[python]
+format = '([ $virtualenv](37) )'
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+[conda]
+format = '[ $environment](37) '
+
+# user@host only over ssh or as root
+[username]
+format = 'with [$user](180)'
+style_root = '178'
+
+[hostname]
+format = '[@$hostname](180) '
+
+[env_var.YAZI_LEVEL]
+format = '[ yazi](178) '
+
+[nix_shell]
+format = '[ $state](74) '

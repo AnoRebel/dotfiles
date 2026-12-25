@@ -11,18 +11,18 @@ export def ex [file: string] {
         print $"(ansi red)'($file)' is not a valid file(ansi reset)"
         return
     }
-    match ($file | path parse | get extension | str lowercase) {
-        "tar.bz2" => { tar xjf $file }
-        "tbz2"    => { tar xjf $file }
-        "tar.gz"  => { tar xzf $file }
-        "tgz"     => { tar xzf $file }
-        "tar"     => { tar xf $file }
-        "bz2"     => { bunzip2 $file }
-        "rar"     => { unrar x $file }
-        "gz"      => { gunzip $file }
-        "zip"     => { unzip $file }
-        "Z"       => { uncompress $file }
-        "7z"      => { 7z x $file }
+    # look at the whole name: the extension of "a.tar.gz" is only "gz"
+    let kind = ($file | path basename | str lowercase | parse --regex '\.(?<k>tar\.bz2|tar\.gz|tbz2|tgz|tar|bz2|rar|gz|zip|z|7z)$' | get k.0? | default "")
+    match $kind {
+        "tar.bz2" | "tbz2" => { ^tar xjf $file }
+        "tar.gz" | "tgz"   => { ^tar xzf $file }
+        "tar" => { ^tar xf $file }
+        "bz2" => { ^bunzip2 $file }
+        "rar" => { ^unrar x $file }
+        "gz"  => { ^gunzip $file }
+        "zip" => { ^unzip $file }
+        "z"   => { ^uncompress $file }
+        "7z"  => { ^7z x $file }
         _         => { print $"(ansi red)'($file)' cannot be extracted via ex()(ansi reset)" }
     }
 }
@@ -64,8 +64,8 @@ export def mdr [file: string] {
 # =============================================================================
 export def rga-fzf [query: string] {
     let rg_prefix = "rga --files-with-matches"
-    let file = (with-env { FZF_DEFAULT_COMMAND: $"$rg_prefix '($query)'" } {
-        fzf --sort --preview $"[[ ! -z {} ]] && rga --pretty --context 5 {q} {}" --phony -q $query --bind $"change:reload:$rg_prefix {q}" --preview-window "70%:wrap"
+    let file = (with-env { FZF_DEFAULT_COMMAND: $"($rg_prefix) '($query)'" } {
+        fzf --sort --preview "[[ ! -z {} ]] && rga --pretty --context 5 {q} {}" --phony -q $query --bind $"change:reload:($rg_prefix) {q}" --preview-window "70%:wrap"
     } | complete)
     
     if $file.exit_code == 0 and ($file.stdout | str trim) != "" {
@@ -128,10 +128,8 @@ export def wetha [] {
 # Usage: pgadmin
 # =============================================================================
 export def pgadmin [] {
-    cd ~/adminer
-    ^nohup php -S 127.0.0.1:3066 out> logs & 
-    ^brave-browser 127.0.0.1:3066 &
-    cd $env.HOME
+    job spawn { cd ~/adminer; ^php -S 127.0.0.1:3066 out+err> logs }
+    job spawn { ^brave-browser 127.0.0.1:3066 }
 }
 
 # =============================================================================

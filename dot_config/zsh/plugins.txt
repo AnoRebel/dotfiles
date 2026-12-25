@@ -1,0 +1,13 @@
+# Shell plugins, pinned to exact commits: repository, commit, folder in ~.
+# `zsh-plugins` installs them; `zsh-plugins update` moves the pins. To add one, add a line
+# (any commit, or HEAD for the newest), run `zsh-plugins`, and name it in plugins=(...) in ~/.zshrc.
+ohmyzsh/ohmyzsh                          87aa1a9b892a3b150f93c53b577a2ec67e617f30 .oh-my-zsh
+romkatv/powerlevel10k                    9253fb1c5034410c43a0c681ff8294181c54016c .oh-my-zsh/custom/themes/powerlevel10k
+Aloxaf/fzf-tab                           24105b15714bfec37989ed5c5b6e60f572253019 .oh-my-zsh/custom/plugins/fzf-tab
+chisui/zsh-nix-shell                     82ca15e638cc208e6d8368e34a1625ed75e08f90 .oh-my-zsh/custom/plugins/nix-shell
+nix-community/nix-zsh-completions        d4ae06bedb9a353ac894862d1d83f60ab4e2ccce .oh-my-zsh/custom/plugins/nix-zsh-completions
+zsh-users/zsh-autosuggestions            85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5 .oh-my-zsh/custom/plugins/zsh-autosuggestions
+zsh-users/zsh-completions                24e22843b96588773bed3c139db94701ca605c32 .oh-my-zsh/custom/plugins/zsh-completions
+zsh-users/zsh-syntax-highlighting        1d85c692615a25fe2293bdd44b34c217d5d2bf04 .oh-my-zsh/custom/plugins/zsh-syntax-highlighting
+zsh-users/zsh-history-substring-search   14c8d2e0ffaee98f2df9850b19944f32546fdea5 .oh-my-zsh/custom/plugins/zsh-history-substring-search
+wfxr/forgit                              f2ea9d14ec98e7bc21f0e276691d0a0fb09be8c6 .forgit

@@ -222,22 +222,22 @@ fragment_shader = bar_spectrum.frag
 ; foreground = default
 
 # SDL and sdl_glsl only support hex code colors, these are the default:
-background = '#011B26'
-foreground = '#e0a8ad'
+background = '#02022F'
+foreground = '#a7dff5'
 
 
 # Gradient mode, only hex defined colors are supported,
 # background must also be defined in hex or remain commented out. 1 = on, 0 = off.
 # You can define as many as 8 different colors. They range from bottom to top of screen
 gradient = 1
-gradient_color_1 = '#55636F'
-gradient_color_2 = '#903B47'
-gradient_color_3 = '#A44D62'
-gradient_color_4 = '#D15063'
-gradient_color_5 = '#F05866'
-gradient_color_6 = '#e0a8ad'
-gradient_color_7 = '#9c7579'
-gradient_color_8 = '#714F62'
+gradient_color_1 = '#4349A5'
+gradient_color_2 = '#0377C6'
+gradient_color_3 = '#9A6DB2'
+gradient_color_4 = '#059DE2'
+gradient_color_5 = '#42A4E1'
+gradient_color_6 = '#a7dff5'
+gradient_color_7 = '#749cab'
+gradient_color_8 = '#0662B0'
 
 
 

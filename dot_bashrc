@@ -1,339 +1,81 @@
-[[ $- == *i* ]] && source /usr/share/blesh/ble.sh --noattach
-### Added by Codeium. These lines cannot be automatically removed if modified
-# if command -v termium > /dev/null 2>&1; then
-#   eval "$(termium shell-hook show pre)"
-# fi
-### End of Codeium integration
+# Interactive bash, set up to look and work like zsh (the main shell). Split by use:
+#   ~/.zshenv                      PATH and variables, shared with zsh
+#   ~/.bash_profile                login shells
+#   ~/.config/shell/functions.sh   functions, shared with zsh
+#   ~/.config/shell/aliases.bash   zsh's aliases, written by `shell-sync`; don't edit
+#   ~/.config/starship.toml        prompt, same look as zsh's
+. ~/.zshenv
+[[ $- == *i* ]] || return
 
-# set PATH so it includes user's private bin if it exists
-if [ -d "$HOME/bin" ]; then
-	PATH="$HOME/bin:$PATH"
-fi
+# ble.sh: suggestions and syntax highlighting as you type, like the zsh plugins
+[[ -f ~/.local/share/blesh/ble.sh ]] && source ~/.local/share/blesh/ble.sh --noattach
 
-# set PATH so it includes user's private bin if it exists
-if [ -d "$HOME/.local/bin" ]; then
-	PATH="$HOME/.local/bin:$PATH"
-fi
+export XDG_DATA_DIRS="$HOME/.nix-profile/share:$XDG_DATA_DIRS"
 
-export XDG_DATA_DIRS=$HOME/.nix-profile/share:$XDG_DATA_DIRS
+# =========================
+# ALIASES + FUNCTIONS
+# =========================
+. ~/.config/shell/functions.sh
+[[ -f ~/.config/shell/aliases.bash ]] && . ~/.config/shell/aliases.bash
 
-alias wetha='curl -s "http://wttr.in/~Dar-es-salaam" | head -n 38'
+# only in bash
 alias chuga='curl -s "http://wttr.in/~Arusha" | head -n 38'
-
-alias pgadmin='cd ~/adminer ; nohup php -S 127.0.0.1:3066 &>logs & ; brave-browser 127.0.0.1:3066 & ; cd'
-alias lg="lazygit"
-
-alias py='python3'
-alias py2='python2'
-
-alias ua-drop-caches='sudo paccache -rk3; yay -Sc --aur --noconfirm'
-alias ua-update-all='export TMPFILE="$(mktemp)"; \
-    sudo true; \
-    rate-mirrors --save=$TMPFILE arch --max-delay=21600 \
-      && sudo mv /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist-backup \
-      && sudo mv $TMPFILE /etc/pacman.d/mirrorlist \
-      && ua-drop-caches \
-      && yay -Syyu --noconfirm'
-
-alias bashrc='nvim ~/.bashrc'
-
 alias please="sudo"
-alias icat="kitty +kitten icat"
-alias d="kitty +kitten diff"
 
-alias c="clear"
-alias q="exit"
-alias aptclean="sudo apt clean ; sudo apt autoclean ; sudo apt autoremove"
-alias aptupd="sudo apt update"
-alias aptupg="sudo apt upgrade"
-alias aptinstall="sudo apt install"
-alias aptremove="sudo apt remove"
-
-export EDITOR="avim"
-# export VISUAL=""
-export BROWSER="zen-browser"
-# export BROWSER="brave"
-export PLAYER="celluloid"
-export IMAGEVIEWER="sxiv"
-export TERMINAL="kitty"
-
-export FZF_CTRL_T_OPTS="--preview 'bat --color=always -n --line-range :400 {}'"
-export FZF_ALT_C_OPTS="--preview 'eza --tree --icons --color=always {} | head -200'"
-
-function nvims() {
-	configs=("default" "AstroNvim" "LazyVim" "NormalNvim" "NvIDE")
-	config=$(printf "%s\n" "${configs[@]}" | fzf --prompt=" Neovim Config  " --height=50% --layout=reverse --border --exit-0)
-	if [[ -z $config ]]; then
-		echo "Nothing selected"
-		return 0
-	elif [[ $config == "default" ]]; then
-		config=""
-	fi
-	NVIM_APPNAME=$config nvim $@
-}
-
-# Markdown reader
-mdr() {
-	pandoc $1 | lynx -stdin
-}
-
-# User Functions
-mkcd() {
-	command mkdir -p $1 && cd $2
-}
-
-rga-fzf() {
-	RG_PREFIX="rga --files-with-matches"
-	local file
-	file="$(
-		FZF_DEFAULT_COMMAND="$RG_PREFIX '$1'" \
-			fzf --sort --preview="[[ ! -z {} ]] && rga --pretty --context 5 {q} {}" \
-			--phony -q "$1" \
-			--bind "change:reload:$RG_PREFIX {q}" \
-			--preview-window="70%:wrap"
-	)" &&
-		echo "opening $file" &&
-		xdg-open "$file"
-}
-
-#
-# # ex - archive extractor
-# # usage: ex <file>
-ex() {
-	if [ -f $1 ]; then
-		case $1 in
-		*.tar.bz2) tar xjf $1 ;;
-		*.tar.gz) tar xzf $1 ;;
-		*.bz2) bunzip2 $1 ;;
-		*.rar) unrar x $1 ;;
-		*.gz) gunzip $1 ;;
-		*.tar) tar xf $1 ;;
-		*.tbz2) tar xjf $1 ;;
-		*.tgz) tar xzf $1 ;;
-		*.zip) unzip $1 ;;
-		*.Z) uncompress $1 ;;
-		*.7z) 7z x $1 ;;
-		*) echo "'$1' cannot be extracted via ex()" ;;
-		esac
-	else
-		echo "'$1' is not a valid file"
-	fi
-}
-
-function yz() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-		builtin cd -- "$cwd"
-	fi
-	rm -f -- "$tmp"
-}
-
-#[[ $- == *i* ]] && source $HOME/ble.sh/out/ble.sh --noattach
-
-# Path to your oh-my-bash installation.
-# export OSH=/home/ano/.oh-my-bash
-
-# Set name of the theme to load. Optionally, if you set this to "random"
-# it'll load a random theme each time that oh-my-bash is loaded.
-OSH_THEME="agnoster"
-
-# Which completions would you like to load? (completions can be found in ~/.oh-my-bash/completions/*)
-# Custom completions may be added to ~/.oh-my-bash/custom/completions/
-# Example format: completions=(ssh git bundler gem pip pip3)
-# Add wisely, as too many completions slow down shell startup.
-completions=(
-	git
-	composer
-	ssh
-)
-
-# Which aliases would you like to load? (aliases can be found in ~/.oh-my-bash/aliases/*)
-# Custom aliases may be added to ~/.oh-my-bash/custom/aliases/
-# Example format: aliases=(vagrant composer git-avh)
-# Add wisely, as too many aliases slow down shell startup.
-aliases=(
-	general
-)
-
-# Which plugins would you like to load? (plugins can be found in ~/.oh-my-bash/plugins/*)
-# Custom plugins may be added to ~/.oh-my-bash/custom/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
-plugins=(
-	git
-	battery
-	progress
-)
-
-# source $OSH/oh-my-bash.sh
-
-# User configuration
-
-if [ -f /etc/bash.command-not-found ]; then
-	. /etc/bash.command-not-found
-fi
-
-# kitty completions
-if command -v kitty >/dev/null 2>&1; then
-	kitty + complete setup bash | source /dev/stdin
-fi
-
-for f in \
-    "$HOME/.local/state/nix/profile/etc/profile.d/hm-session-vars.sh" \
-    "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
-do
-    [ -f "$f" ] && . "$f"
-done
-prompt_nix_shell_setup
-
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='mvim'
-# fi
-
-# Compilation flags
-# export ARCHFLAGS="-arch x86_64"
-
-# ssh
-# export SSH_KEY_PATH="~/.ssh/rsa_id"
-
-# Set personal aliases, overriding those provided by oh-my-bash libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-bash
-# users are encouraged to define aliases within the OSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias bashconfig="mate ~/.bashrc"
-# alias ohmybash="mate ~/.oh-my-bash"
-
-alias copy='rsync -rP'
 alias alert='notify-send -u low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+pgadmin() { (cd ~/adminer && nohup php -S 127.0.0.1:3066 &>logs &) ; (brave-browser 127.0.0.1:3066 &>/dev/null &) ; }
+alias -- -='cd -'
+for i in {1..9}; do alias "$i=cd -$i"; done; unset i
 
-# open file with default program base on extension
-# Ex: 'alias -s avi=mplayer' makes 'file.avi' execute 'mplayer file.avi'
-#alias -s {avi,flv,mkv,mp4,mpeg,mpg,ogv,wmv}=$PLAYER
-#alias -s {flac,mp3,ogg,wav}=$MUSICER
-#alias -s {gif,GIF,jpeg,JPEG,jpg,JPG,png,PNG}="background $IMAGEVIEWER"
-#alias -s {djvu,pdf,ps}="background $READER"
-#alias -s txt=$EDITOR
-#alias -s epub="background $EBOOKER"
-#alias -s {cbr,cbz}="background $COMICER"
-#alias -s {cbr,cbz}="background $COMICER"
-# might conflict with emacs org mode
-#alias -s {at,ch,com,de,net,org}="background $BROWSER"
+# =========================
+# HISTORY + DIRECTORIES (zsh's settings)
+# =========================
+HISTSIZE=50000 HISTFILESIZE=100000
+HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend checkwinsize autocd cdspell globstar
 
-alias ls='eza -hUumF --icons --git --git-repos --color=auto --color-scale=all --smart-group'
-alias l='ls -l'
-alias la='ls -a'
-alias lr='ls -ar'
-alias lla='ls -aHl'
-alias llr='ls -aHlr'
-alias lt='ls --tree --level=2 --git-ignore'
-alias llt='ls -l --tree --git-ignore'
+# =========================
+# COMPLETION
+# =========================
+[[ -r /usr/share/bash-completion/bash_completion ]] && . /usr/share/bash-completion/bash_completion
+[[ -f /etc/bash.command-not-found ]] && . /etc/bash.command-not-found
 
-export PATH='$HOME/.duckdb/cli/latest':$PATH
+# =========================
+# TOOLING
+# =========================
+has() { command -v "$1" >/dev/null 2>&1; }
 
-export PATH=$PATH:/usr/local/go/bin
-export PATH="$PATH:/usr/lib/dart/bin"
+[[ -x ~/.local/bin/mise ]] && eval "$(~/.local/bin/mise activate bash)"
+has zoxide && eval "$(zoxide init bash)"
+has fzf && source <(fzf --bash)
+has thefuck && eval "$(thefuck --alias fuck)"
+has kitty && source <(kitty + complete setup bash)
+[[ -f ~/.forgit/forgit.plugin.sh ]] && . ~/.forgit/forgit.plugin.sh
+[[ -f ~/.ghcup/env ]] && . ~/.ghcup/env
 
-# Adding Go home and bin to path
-export GOPATH=$HOME/go
-export PATH=$PATH:$GOPATH/bin
+for f in "$HOME/.local/state/nix/profile/etc/profile.d/hm-session-vars.sh" \
+    "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"; do
+    [[ -f $f ]] && . "$f"
+done; unset f
 
-export PATH="$PATH:$HOME/flutter/bin"
+has wt && eval "$(command wt config shell init bash)"
+has omp && eval "$(omp completions bash)"
+[[ -f ~/.cargo/env ]] && . ~/.cargo/env
 
-export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
-
-# Opt-out of DOTNET Telemetry
-export DOTNET_CLI_TELEMETRY_OPTOUT=true
-
-export ANDROID_HOME=$HOME/Android/Sdk
-export PATH=$PATH:$ANDROID_HOME/tools
-export PATH=$PATH:$ANDROID_HOME/tools/bin
-export PATH=$PATH:$ANDROID_HOME/platform-tools
-export PATH=$PATH:$ANDROID_HOME/emulator
-
-# Cargo installation
-export PATH="$HOME/.cargo/bin:$PATH"
-
-# Deno
-export DENO_INSTALL="$HOME/.deno"
-export PATH="$DENO_INSTALL/bin:$PATH"
-
-eval "$($HOME/.local/bin/mise activate bash)"
-
-export PATH="$HOME/.local/share/mise/shims:$PATH"
-
-# . $HOME/z/z.sh
-# zoxide
-if command -v zoxide >/dev/null 2>&1; then
-	eval "$(zoxide init bash)"
-fi
-
-# eval "$(pipenv --completion)"
-# eval "$(register-python-argcomplete pipx)"
-
-export KERL_CONFIGURE_OPTIONS="--with-odbc=/var/lib/pacman/local/unixodbc-$(pacman -Q unixodbc | cut -d' ' -f2)"
+# Erlang
+has pacman && export KERL_CONFIGURE_OPTIONS="--with-odbc=/var/lib/pacman/local/unixodbc-$(pacman -Q unixodbc 2>/dev/null | cut -d' ' -f2)"
 export ERL_AFLAGS="-kernel shell_history enabled"
 
-# [ -f ~/.fzf.bash ] && source ~/.fzf.bash
-# fzf
-if command -v fzf >/dev/null 2>&1; then
-	source <(fzf --bash)
+# =========================
+# PROMPT, HISTORY SEARCH, ble.sh (last, in this order)
+# =========================
+if has starship; then
+    if [[ ${BLE_VERSION-} ]]; then   # like p10k: finished commands keep only the ❯
+        bleopt prompt_ps1_transient=always prompt_ps1_final='\[\e[38;5;76m\]❯\[\e[0m\] ' exec_errexit_mark=
+    fi
+    eval "$(starship init bash)"
 fi
+has atuin && eval "$(atuin init bash --disable-up-arrow)"
+unset -f has
 
-[ -f "$HOME/.ghcup/env" ] && source "$HOME/.ghcup/env" # ghcup-env
-
-# export PATH="$PATH:/opt/mssql-tools18/bin"
-
-. "$HOME/.cargo/env"
-
-# Bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-
-# nub
-export PATH="$HOME/.nub/bin:$PATH"
-
-# source ~/.bash_completions/alacritty
-
-# Turso
-export PATH="$HOME/.turso:$PATH"
-export PATH="$HOME/.local/share/bob/nvim-bin:$PATH"
-
-# Add .NET Core SDK tools
-export PATH="$PATH:$HOME/.dotnet/tools"
-
-if command -v wt >/dev/null 2>&1; then
-	eval "$(command wt config shell init bash)"
-fi
-
-# atuin
-if command -v atuin >/dev/null 2>&1; then
-	eval "$(atuin init bash --disable-up-arrow)"
-fi
-
-# Oh My Pi
-if command -v omp >/dev/null 2>&1; then
-  eval "$(omp completions bash)"
-fi
-
-# export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
-# source <(carapace _carapace)
-
-[ -f ~/.forgit/forgit.plugin.zsh ] && source ~/.forgit/forgit.plugin.zsh
-[ -f ~/.emoji-cli/fuzzy-emoji-zle.zsh ] && source ~/.emoji-cli/fuzzy-emoji-zle.zsh
-[ -f "$HOME/.ghcup/env" ] && source "$HOME/.ghcup/env"
-
-source "$HOME/.bash_completions/please.sh"
-source "$HOME/.local/share/bash-completion/completions/deno.bash"
-
-[[ ${BLE_VERSION-} ]] && ble-attach
+[[ ! ${BLE_VERSION-} ]] || ble-attach

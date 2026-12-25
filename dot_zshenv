@@ -1,4 +1,5 @@
-# PATH
+# PATH and variables for every zsh, and for bash (~/.bashrc reads this file).
+# Keep it to plain `export X=y` lines both understand. nushell has its own env.nu.
 export PATH="/usr/bin:/usr/local/bin:/bin:$PATH"
 
 # user bins
@@ -47,5 +48,18 @@ PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 
 # Misc
 export DOTNET_CLI_TELEMETRY_OPTOUT=true
+
+# Apps
+export DOTBARE_DIR="$HOME/.dotfiles"
+export DOTBARE_TREE="$HOME"
+
+export EDITOR="avim"
+export BROWSER="zen-browser"
+export PLAYER="celluloid"
+export IMAGEVIEWER="sxiv"
+export TERMINAL="kitty"
+
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always -n --line-range :400 {}'"
+export FZF_ALT_C_OPTS="--preview 'eza --tree --icons --color=always {} | head -200'"
 
 export PATH

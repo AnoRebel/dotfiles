@@ -1,0 +1,29 @@
+/* >>> AnoShell colours: generated, edits inside are replaced >>> */
+@define-color accent_color #92cef6;
+@define-color accent_bg_color #92cef6;
+@define-color accent_fg_color #00344c;
+@define-color window_bg_color #101417;
+@define-color window_fg_color #dfe3e7;
+@define-color view_bg_color #101417;
+@define-color view_fg_color #dfe3e7;
+@define-color headerbar_bg_color #1c2024;
+@define-color headerbar_fg_color #dfe3e7;
+@define-color headerbar_backdrop_color #101417;
+@define-color sidebar_bg_color #181c20;
+@define-color sidebar_fg_color #dfe3e7;
+@define-color card_bg_color #1c2024;
+@define-color card_fg_color #dfe3e7;
+@define-color popover_bg_color #262a2e;
+@define-color popover_fg_color #dfe3e7;
+@define-color dialog_bg_color #262a2e;
+@define-color dialog_fg_color #dfe3e7;
+@define-color destructive_color #ffb4ab;
+@define-color destructive_bg_color #ffb4ab;
+@define-color destructive_fg_color #690005;
+@define-color theme_bg_color #101417;
+@define-color theme_fg_color #dfe3e7;
+@define-color theme_base_color #101417;
+@define-color theme_text_color #dfe3e7;
+@define-color theme_selected_bg_color #92cef6;
+@define-color theme_selected_fg_color #00344c;
+/* <<< AnoShell colours <<< */
