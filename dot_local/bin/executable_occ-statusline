@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Status line for occ (Claude Code on OpenCode Console). Reads hook JSON on stdin.
+input=$(cat)
+branch=$(git branch --show-current 2>/dev/null || true)
+
+jq -r --arg branch "$branch" '
+  def s: (. // 0) / 1000 | floor;
+  "\u001b[1m[ \(.model.display_name // .model.id // "?") ]\u001b[0m"
+  + " 📁 \(.workspace.current_dir // .cwd // "" | split("/") | last // "")"
+  + (if $branch == "" then "" else " 🌿 \($branch)" end)
+  + " \u001b[32m+\(.cost.total_lines_added // 0)\u001b[0m"
+  + " \u001b[31m-\(.cost.total_lines_removed // 0)\u001b[0m"
+  + " | ⏱ \(.cost.total_api_duration_ms | s)/\(.cost.total_duration_ms | s)s"
+  + " | $\((.cost.total_cost_usd // 0) * 1000 | round / 1000)"
+' <<<"$input"

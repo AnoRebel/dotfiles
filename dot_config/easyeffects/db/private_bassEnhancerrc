@@ -1,5 +1,4 @@
 [soe][BassEnhancer#0]
-amount=4.5
-inputGain=-5.1
-outputGain=-0.1
-scope=150
+amount=-1.942890293094024e-16
+harmonics=9.999999999999996
+scope=110

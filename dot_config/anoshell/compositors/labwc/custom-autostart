@@ -1,0 +1,17 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Your own labwc startup lines for AnoShell, run by sh at the end of the
+# bundled autostart. End every long-running line in `&`. AnoShell created this
+# file once and never overwrites it.
+# Startup apps for every compositor: Settings → Services → Autostart.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Examples (uncomment / adapt):
+#
+# blueman-applet >/dev/null 2>&1 &
+
+# ── Carried over from your Hyprland overrides (compositors/hyprland/*.lua) ──
+# Nothing: your startup apps run from Autostart on every compositor, and
+# labwc's look, input and window rules live in rc.xml, which has no include
+# for a file of yours (labwc can't be told rounding 3, gaps 3/5, your
+# repeat rate or touchpad settings, or your window rules from here). labwc
+# has no blur, shadows only on/off, and no animations.

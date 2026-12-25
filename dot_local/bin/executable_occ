@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# occ — run Claude Code on OpenCode Console models.
+# Config: ~/.config/opencode/console.json (CONSOLE_CONFIG_PATH overrides)
+set -euo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+CONFIG="${CONSOLE_CONFIG_PATH:-$CONFIG_DIR/console.json}"
+SETTINGS="$CONFIG_DIR/console-claude-settings.json"
+DEFAULT_BASE_URL="https://opencode.ai/inference/go/anthropic"
+
+die() { printf 'occ: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+occ — run Claude Code on OpenCode Console models
+
+  occ                 start Claude Code (other flags go to claude)
+  occ --model opus    pick a model; opus/sonnet/haiku map to Console models
+  occ --setup         create or replace the config file
+  occ --dry-run       show resolved settings without launching
+
+Config: ~/.config/opencode/console.json   (CONSOLE_CONFIG_PATH overrides)
+Key:    CONSOLE_API_KEY, then OPENCODE_API_KEY, then "apiKey" in the config
+Go by default. For pay-as-you-go Console set baseUrl to
+  https://opencode.ai/inference/anthropic
+Models: https://opencode.ai/console/go#models
+EOF
+}
+
+setup() {
+  local key
+  mkdir -p "$CONFIG_DIR"
+  read -rsp "OpenCode Console API key (oc_sk_...): " key || true
+  printf '\n'
+  [[ -n $key ]] || die "no key entered; nothing written"
+  jq -n --arg k "$key" --arg u "$DEFAULT_BASE_URL" '{
+    apiKey: $k,
+    baseUrl: $u,
+    opusModel: "deepseek-v4.1-flash",
+    sonnetModel: "kimi-k3.1-pro",
+    haikuModel: "minimax-m3",
+    subagentModel: "",
+    defaultModel: "opus"
+  }' > "$CONFIG"
+  chmod 600 "$CONFIG"
+  printf 'wrote %s\n' "$CONFIG"
+}
+
+case "${1:-}" in
+  --help) usage; exit 0 ;;
+esac
+
+command -v jq >/dev/null || die "jq is required"
+command -v claude >/dev/null || die "claude is not in PATH"
+
+case "${1:-}" in
+  --setup) setup; exit 0 ;;
+  --dry-run) DRY_RUN=1; shift ;;
+  *) DRY_RUN=0 ;;
+esac
+
+[[ -f $CONFIG ]] || setup
+
+get() { jq -r --arg k "$1" '.[$k] // empty' "$CONFIG"; }
+
+api_key="${CONSOLE_API_KEY:-${OPENCODE_API_KEY:-$(get apiKey)}}"
+if [[ -z $api_key ]]; then
+  setup
+  api_key="$(get apiKey)"
+fi
+
+base_url="$(get baseUrl)"; base_url="${base_url:-$DEFAULT_BASE_URL}"
+opus="$(get opusModel)"
+sonnet="$(get sonnetModel)"
+haiku="$(get haikuModel)"
+subagent="$(get subagentModel)"
+default_model="$(get defaultModel)"
+
+args=()
+user_model=0
+for a in "$@"; do
+  case "$a" in --model|-m|--model=*) user_model=1 ;; esac
+done
+if [[ -n $default_model && $user_model == 0 ]]; then args+=(--model "$default_model"); fi
+[[ -f $SETTINGS ]] && args+=(--settings "$SETTINGS")
+
+export ANTHROPIC_BASE_URL="$base_url"
+export ANTHROPIC_AUTH_TOKEN="$api_key"
+unset ANTHROPIC_API_KEY          # Console wants AUTH_TOKEN; a stale key must not win
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+if [[ -n $opus ]]; then export ANTHROPIC_DEFAULT_OPUS_MODEL="$opus"; fi
+if [[ -n $sonnet ]]; then export ANTHROPIC_DEFAULT_SONNET_MODEL="$sonnet"; fi
+if [[ -n $haiku ]]; then export ANTHROPIC_DEFAULT_HAIKU_MODEL="$haiku"; fi
+if [[ -n $subagent ]]; then export CLAUDE_CODE_SUBAGENT_MODEL="$subagent"; fi
+
+if [[ $DRY_RUN == 1 ]]; then
+  printf 'baseUrl=%s\napiKey=%s...\nopus=%s\nsonnet=%s\nhaiku=%s\nsubagent=%s\ndefault=%s\n' \
+    "$base_url" "${api_key:0:8}" "$opus" "$sonnet" "$haiku" "$subagent" "$default_model"
+  printf 'exec: claude %s %s\n' "${args[*]}" "$*"
+  exit 0
+fi
+
+exec claude "${args[@]}" "$@"

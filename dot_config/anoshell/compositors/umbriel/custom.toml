@@ -1,0 +1,293 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Your own Umbriel additions for AnoShell, included after the shared binds.
+# Umbriel applies the main config after its includes: here you can add binds,
+# window rules and environment variables and replace a shared bind, but a key
+# the bundled config itself sets (general.autostart, say) keeps its value.
+# AnoShell created this file once and never overwrites it.
+# Startup apps for every compositor: Settings → Services → Autostart.
+# To change a shared bind on every compositor: Settings → Keybinds.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Examples (uncomment / adapt):
+#
+# [keybinds]
+# "Mod+T" = "spawn kitty"
+#
+# [[window_rule]]
+# match.app_id = "^org\\.keepassxc\\.KeePassXC$"
+# default_floating = true
+#
+# [environment]
+# NIXOS_OZONE_WL = "1"
+
+# ══ Carried over from your Hyprland overrides (compositors/hyprland/*.lua) ═══
+# so Umbriel looks and behaves as close to your Hyprland as it can.
+# Not carried, because the bundled config sets these keys and they keep its
+# value: the gap (5: your gaps_out; Hyprland's windows sit 6 apart), the
+# border width (2, already yours), the shadow's softness and offset (8, 0 2;
+# yours: range 4, 0 2) and the default column width (0.5; the first window
+# rule below makes new columns 0.6 instead).
+
+# ── Look ────────────────────────────────────────────────────────────────────
+[appearance]
+corner_radius = 3
+
+# Blur: passes 3, size 7, noise 0.02, brightness 1.0, contrast 0.8916;
+# saturation 1.17 stands in for Hyprland's light vibrancy.
+[appearance.blur]
+passes = 3
+radius = 7
+noise = 0.02
+brightness = 1.0
+contrast = 0.8916
+saturation = 1.17
+
+[colors]
+shadow = "#00000027"
+
+# ── Animations (your Hyprland curves; speed N = N×100 ms) ───────────────────
+# Not carried: layer animations (Umbriel's are off, and AnoShell animates its
+# own surfaces), borderangle.
+[animation.beziers]
+emphasizedDecel = [0.05, 0.7, 0.1, 1.0]
+emphasizedAccel = [0.3, 0.0, 0.8, 0.15]
+standard = [0.2, 0.0, 0.0, 1.0]
+specialWorkSwitch = [0.05, 0.7, 0.1, 1.0]
+
+[animation.windows_in]
+duration_ms = 500
+curve = "emphasizedDecel"
+
+[animation.windows_out]
+duration_ms = 300
+curve = "emphasizedAccel"
+
+[animation.windows_move]
+duration_ms = 600
+curve = "standard"
+
+[animation.windows_resize]
+duration_ms = 600
+curve = "standard"
+
+[animation.windows_opacity]
+duration_ms = 600
+curve = "standard"
+
+[animation.workspaces]
+duration_ms = 500
+curve = "standard"
+
+[animation.border]
+duration_ms = 600
+curve = "standard"
+
+# specialWorkspace: 4, specialWorkSwitch
+[animation.scratchpad]
+duration_ms = 400
+curve = "specialWorkSwitch"
+
+# ── Input ───────────────────────────────────────────────────────────────────
+# Hyprland's keyboard repeat, touchpad and focus settings (the bundled
+# Hyprland config's, which your overrides keep).
+[input.keyboard]
+repeat_delay = 250
+repeat_rate = 35
+
+[input.touchpad]
+disable_while_typing = true
+click_method = "clickfinger"
+scroll_factor = 0.7
+
+[input.focus]
+follows_mouse = "sloppy"
+
+# Gestures: 3 fingers sideways switch workspaces (Umbriel's default, as on
+# your Hyprland); 3 fingers up or down open the overview (your scrolloverview
+# gesture). Not carried: 4 fingers sideways scrolling the columns (Umbriel's
+# gestures can only switch workspaces or open the overview).
+[input.touchpad.gestures.three_finger]
+up = "overview"
+down = "overview"
+
+# Not carried: your "epic mouse V1" sensitivity -0.5. It wasn't plugged in to
+# check its exact name (`umbriel` lists it in its log when it is); then:
+# [[input.device]]
+# name = "epic mouse V1"
+# sensitivity = -0.5
+
+# ── Window rules (your rules.lua, and your rules the bundled Hyprland config
+# carries) ──────────────────────────────────────────────────────────────────
+# Left out: pypr's scratchpads (Hyprland-only), per-rule animations, the
+# XWayland-only rules (no XWayland match), polkit agents (AnoShell is the
+# agent). Not carried: idle_inhibit (Umbriel has no such rule; mpv, VLC and
+# browsers playing video inhibit idle themselves), PiP keep_aspect_ratio.
+
+# New columns 0.6 wide (Hyprland scrolling.column_width)
+[[window_rule]]
+default_scrolling_extent = 0.6
+
+# Floating
+[[window_rule]]
+match.app_id = ["^(chromium|thunar|stacer|qt5ct|qt6ct|nm-applet|yad|engrampa|blueman-manager)$", "^(io\\.missioncenter\\.MissionCenter|[Xx]dg-desktop-portal-gtk|org\\.freedesktop\\.impl\\.portal\\.desktop\\.gtk)$"]
+default_floating = true
+
+[[window_rule]]
+match.title = ["^(update-sys|btop|Open|Choose Files|Confirm to replace files|File Operation Progress)$", "^(Open File|Select a File|Open Folder|Save As|File Upload|Export Image as PNG|GIMP Crash Debug|Library)", "(Select|Open)( a)? (File|Folder)(s)?", "File (Operation|Upload)( Progress)?", ".* Properties", "(wants to save|wants to open)$"]
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^$"
+match.title = "^$"
+default_floating = true
+blur = false
+
+[[window_rule]]
+match.app_id = "^(Rofi|rofi)$"
+default_floating = true
+corner_radius = 1
+dim_behind = 0.4
+
+[[window_rule]]
+match.app_id = "^albert$"
+default_floating = true
+border_width = 0
+blur = false
+shadow = false
+
+# Sizes
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|yad-icon-browser)$"
+default_floating = true
+default_floating_size = { width = 0.6, height = 0.7 }
+
+[[window_rule]]
+match.app_id = "^nm-connection-editor$"
+default_floating = true
+default_floating_size = { width = 0.45, height = 0.45 }
+
+[[window_rule]]
+match.app_id = "^nwg-look$"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.6 }
+
+[[window_rule]]
+match.app_id = "^kitty$"
+match.title = "nmtui"
+default_floating = true
+default_floating_size = { width = 0.6, height = 0.7 }
+
+[[window_rule]]
+match.app_id = "org\\.gnome\\.Settings"
+default_floating = true
+default_floating_size = { width = 0.7, height = 0.8 }
+
+[[window_rule]]
+match.app_id = "^vlc$"
+default_floating = true
+default_floating_size_px = { width = 640, height = 400 }
+
+[[window_rule]]
+match.app_id = "^[Xx]dg-desktop-portal-gtk$"
+default_floating_size_px = { width = 900, height = 600 }
+
+[[window_rule]]
+match.app_id = "^claudia$"
+match.title = "Open File"
+default_floating = true
+default_floating_size_px = { width = 900, height = 500 }
+
+[[window_rule]]
+match.app_id = "^Brave-browser$"
+match.title = "Open Files"
+default_floating = true
+default_floating_size_px = { width = 900, height = 500 }
+
+[[window_rule]]
+match.app_id = "^zen$"
+match.title = "About Zen Browser"
+default_floating = true
+default_floating_size_px = { width = 900, height = 500 }
+
+[[window_rule]]
+match.app_id = "^xdg-desktop-portal-gtk$"
+match.title = "Save Image File"
+default_floating = true
+default_floating_size_px = { width = 900, height = 500 }
+
+[[window_rule]]
+match.app_id = "jetbrains"
+match.title = "^splash$"
+default_floating_size_px = { width = 640, height = 400 }
+
+# Brave web apps: Element and Reddit float at 90% x 85%; Outlook tiles
+[[window_rule]]
+match.app_id = "^Brave-browser$"
+match.title = "^(Element|Reddit)"
+default_floating = true
+default_floating_size = { width = 0.9, height = 0.85 }
+
+[[window_rule]]
+match.app_id = "^Brave-browser$"
+match.title = "^(Outlook|Microsoft)"
+default_floating = false
+
+# Picture-in-picture: floating, pinned, 25% x 25% in the bottom-right
+[[window_rule]]
+match.title = "Picture(-| )in(-| )[Pp]icture"
+default_floating = true
+default_pinned = true
+default_maximize = false
+default_floating_size = { width = 0.25, height = 0.25 }
+default_position = { x = 38, y = 32, anchor = "bottom_right" }
+
+# Screen-sharing indicators out of the way (your scratchpad, as Hyprland's
+# special workspace)
+[[window_rule]]
+match.title = ["^(Firefox|Zen) - Sharing Indicator$", "is sharing (your screen|a window)\\.$"]
+default_scratchpad = "main"
+default_focused = false
+
+# XWayland video bridge: invisible, never focused
+[[window_rule]]
+match.app_id = "^xwaylandvideobridge$"
+default_floating = true
+default_floating_size_px = { width = 1, height = 1 }
+default_focused = false
+opacity = 0.0
+blur = false
+
+# Transparency
+[[window_rule]]
+match.app_id = ["^(kitty|thunar|VSCodium|VSCode|code-oss|[Cc]ode|code-url-handler|code-insiders-url-handler)$", "^(io\\.missioncenter\\.MissionCenter|net\\.davidotek\\.pupgui2|yad|com\\.github\\.tchx84\\.Flatseal|hu\\.kramo\\.Cartridges)$", "^(com\\.obsproject\\.Studio|gnome-boxes|nwg-look|qt5ct|qt6ct)$"]
+opacity = 0.8
+
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|nm-applet|blueman-manager|org\\.freedesktop\\.impl\\.portal\\.desktop\\.gtk)$"
+opacity = 0.8
+
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|nm-applet|blueman-manager|org\\.freedesktop\\.impl\\.portal\\.desktop\\.gtk)$"
+match.is_focused = false
+opacity = 0.7
+
+[[window_rule]]
+match.app_id = "^([Ss]team|steamwebhelper)$"
+opacity = 0.7
+
+[[window_rule]]
+match.app_id = "^(zen|firefox|Google-chrome|Brave-browser|brave-browser)$"
+opacity = 0.9
+
+# ── Layer rules ─────────────────────────────────────────────────────────────
+# Blur behind non-AnoShell layer surfaces (GTK menus such as nm-applet's, eww,
+# anyrun, a `launcher`, vicinae). Not carried: Hyprland's per-layer animations.
+[[layer_rule]]
+match.namespace = "^(eww-.+|bar|system-menu|anyrun|gtk-layer-shell|lockscreen|launcher|vicinae)$"
+blur = true
+blur_ignore_alpha = 0.0
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^gtk-layer-shell$"
+blur_ignore_alpha = 0.2

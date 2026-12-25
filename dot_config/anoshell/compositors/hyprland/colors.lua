@@ -1,0 +1,22 @@
+-- ──────────────────────────────────────────────────────────────────────────────
+-- Personal colors overrides for Ano + Hyprland.
+-- This file is sourced after Ano's defaults, so anything here wins on conflict.
+-- ──────────────────────────────────────────────────────────────────────────────
+
+-- Examples (uncomment / adapt):
+--
+-- hl.config({
+--     general = {
+--         col = {
+--             active_border   = "rgba(b4befeff)",
+--             inactive_border = "rgba(11111188)",
+--         },
+--     },
+-- })
+
+-- ── Carried over from ~/.config/hypr/hyprland.lua ────────────────────────────
+-- Nothing to add: your border colours (hyprland.lua:213-216, rgb(cdd6f4) /
+-- rgba(595959aa)) are the bundled defaults, and AnoShell's Appearance theme
+-- recolours them at runtime. To pin them against the theme, uncomment:
+--
+-- hl.config({ general = { col = { active_border = "rgb(cdd6f4)", inactive_border = "rgba(595959aa)" } } })

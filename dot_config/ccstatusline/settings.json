@@ -1,0 +1,93 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "1",
+        "type": "model",
+        "color": "cyan"
+      },
+      {
+        "id": "2",
+        "type": "separator"
+      },
+      {
+        "id": "3",
+        "type": "context-length",
+        "color": "brightBlack"
+      },
+      {
+        "id": "0e83a1a6-a47a-437a-bf5e-c4ba2c72d157",
+        "type": "flex-separator"
+      },
+      {
+        "id": "0dcff35f-3761-4793-ac53-9743ecd5764b",
+        "type": "session-clock"
+      },
+      {
+        "id": "380e53ec-6f99-44f4-84a9-00f01e110b31",
+        "type": "separator"
+      },
+      {
+        "id": "69897b14-4946-4814-be69-012ced0f285e",
+        "type": "thinking-effort"
+      }
+    ],
+    [
+      {
+        "id": "9c2b8aff-aad1-4791-81af-700c7c9a2625",
+        "type": "current-working-dir"
+      },
+      {
+        "id": "ebc0d6c3-4a99-40e5-8de0-a641628c687e",
+        "type": "flex-separator"
+      },
+      {
+        "id": "2592abc3-a937-4a7e-851b-66e05808f30d",
+        "type": "free-memory"
+      }
+    ],
+    [
+      {
+        "id": "b411978b-b7e0-45a9-b480-c9d9345c87ab",
+        "type": "git-branch"
+      },
+      {
+        "id": "1f385a8f-6d5b-4921-a8b9-7db47789b556",
+        "type": "separator"
+      },
+      {
+        "id": "929f95ba-0331-410c-94ec-73d6e7dd2dee",
+        "type": "git-changes"
+      },
+      {
+        "id": "e0c34a2a-3615-42d7-9520-11b8aebdb759",
+        "type": "flex-separator"
+      },
+      {
+        "id": "f2da4ca4-ecec-4084-9ab3-84b07c721ce5",
+        "type": "context-bar"
+      }
+    ]
+  ],
+  "flexMode": "full-until-compact",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  }
+}

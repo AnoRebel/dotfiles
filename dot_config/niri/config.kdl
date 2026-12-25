@@ -189,6 +189,14 @@ spawn-sh-at-startup "systemctl --user import-environment WAYLAND_DISPLAY XDG_CUR
 
 // Authentication agent
 spawn-at-startup "/usr/lib/mate-polkit/polkit-mate-authentication-agent-1"
+//spawn-at-startup "/usr/bin/lxqt-policykit-agent"
+spawn-at-startup "systemctl --user start hyprpolkitagent" // "/usr/lib/hyprpolkitagent/hyprpolkitagent" | used for user sudo graphical elevation
+
+spawn-at-startup "/usr/lib/iio-sensor-proxy &"
+spawn-at-startup "iio-hyprland"
+
+// Location service
+spawn-at-startup "/usr/lib/geoclue-2.0/demos/agent &"
 
 // System tray applet
 spawn-at-startup "nm-applet" "--indicator"
@@ -202,7 +210,9 @@ spawn-sh-at-startup "~/.config/awww/scripts/awww_randomize_multi.sh ~/Pictures/h
 
 // Additional services
 spawn-at-startup "kdeconnectd"
-spawn-at-startup "bauh-tray"
+spawn-at-startup "shelly-notifications"
+
+spawn-at-startup "vicinae server"
 
 // ─── Key Bindings ────────────────────────────────────────────────────────────
 

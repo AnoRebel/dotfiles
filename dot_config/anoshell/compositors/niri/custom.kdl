@@ -1,0 +1,264 @@
+// ──────────────────────────────────────────────────────────────────────────────
+// Your own niri additions for AnoShell. The bundled config includes this file
+// last, so anything here wins (a bind on a chord the shared set uses replaces
+// it). AnoShell created it once and never overwrites it.
+// Startup apps for every compositor: Settings → Services → Autostart.
+// To change a shared bind on every compositor: Settings → Keybinds.
+// ──────────────────────────────────────────────────────────────────────────────
+
+// Examples (uncomment / adapt):
+//
+// spawn-at-startup "blueman-applet"
+//
+// window-rule {
+//     match app-id="^org\\.keepassxc\\.KeePassXC$"
+//     open-floating true
+// }
+//
+// binds {
+//     Mod+T { spawn "kitty"; }
+// }
+//
+// environment {
+//     NIXOS_OZONE_WL "1"
+// }
+
+// ══ Carried over from your Hyprland overrides (compositors/hyprland/*.lua) ═══
+// so niri looks and behaves like your Hyprland. Your old ~/.config/niri/config.kdl
+// adds nothing the bundled config lacks: apart from binds and startup apps
+// (shared binds, Autostart) it is an older copy of it; its one extra rule (bauh)
+// is for an app AnoShell replaces.
+
+// ── Look ────────────────────────────────────────────────────────────────────
+// Hyprland puts gaps_in (3) on each side of a window, so windows sit 6 px
+// apart, and gaps_out 5 from the screen edge. niri has one gap for both: 6,
+// with -1 struts to bring the edges back to 5.
+// Border: the bundled focus ring is already your 2 px in rgb(cdd6f4) / rgba(595959aa).
+layout {
+    gaps 6
+    struts {
+        left -1
+        right -1
+        top -1
+        bottom -1
+    }
+
+    // Scrolling: new columns 0.6 wide (Hyprland scrolling.column_width).
+    // follow_focus is how niri always works. Not carried:
+    // fullscreen_on_one_column (niri has no such option; a lone column stays 0.6).
+    default-column-width { proportion 0.6; }
+
+    // Shadow: range 4, offset 0 2, rgba(00000027).
+    shadow {
+        on
+        softness 4
+        spread 0
+        offset x=0 y=2
+        color "#00000027"
+    }
+}
+
+// Rounding 3 (bundled 6). Popups keep the bundled 8.
+window-rule {
+    geometry-corner-radius 3
+    clip-to-geometry true
+}
+
+// Blur: passes 3 and noise 0.02 are niri's defaults too. Hyprland's size 7,
+// contrast and brightness have no niri equivalent; saturation 1.17 stands in
+// for Hyprland's light vibrancy (niri's default 1.5 is much stronger).
+blur {
+    passes 3
+    noise 0.02
+    saturation 1.17
+}
+
+// ── Animations (your Hyprland curves; speed N = N×100 ms) ───────────────────
+// Not carried: popin/slide styles (niri has one open/close effect), layer
+// animations (niri has none for layer surfaces), borderangle.
+animations {
+    // windowsIn: 5, emphasizedDecel
+    window-open {
+        duration-ms 500
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+    // windowsOut: 3, emphasizedAccel
+    window-close {
+        duration-ms 300
+        curve "cubic-bezier" 0.3 0 0.8 0.15
+    }
+    // windowsMove: 6, standard (moving, resizing and scrolling the columns)
+    window-movement {
+        duration-ms 600
+        curve "cubic-bezier" 0.2 0 0 1
+    }
+    window-resize {
+        duration-ms 600
+        curve "cubic-bezier" 0.2 0 0 1
+    }
+    horizontal-view-movement {
+        duration-ms 600
+        curve "cubic-bezier" 0.2 0 0 1
+    }
+    // workspaces: 5, standard
+    workspace-switch {
+        duration-ms 500
+        curve "cubic-bezier" 0.2 0 0 1
+    }
+}
+
+// ── Input ───────────────────────────────────────────────────────────────────
+// Hyprland's keyboard repeat, touchpad and focus settings (the bundled
+// Hyprland config's, which your overrides keep). niri doesn't merge the
+// touchpad section with the bundled one, so its tap and natural-scroll are
+// repeated here.
+input {
+    keyboard {
+        repeat-delay 250
+        repeat-rate 35
+    }
+    touchpad {
+        tap
+        natural-scroll
+        dwt
+        click-method "clickfinger"
+        scroll-factor 0.7
+    }
+    focus-follows-mouse
+}
+// Not carried: your "epic mouse V1" sensitivity -0.5. niri sets mice only all
+// together (input { mouse { accel-speed -0.5; } }), and that mouse wasn't
+// plugged in to check it. (Hyprland names devices in lowercase with dashes,
+// e.g. "epic-mouse-v1", so that hl.device rule may not match there either.)
+// Not carried: gestures. niri's touchpad gestures are fixed (3 fingers:
+// horizontal scrolls the columns, vertical switches workspaces; 4 fingers
+// vertical opens the overview) and can't be rebound.
+
+// ── Window rules (from your rules.lua) ──────────────────────────────────────
+// Left out: what the bundled niri config already does (kitty, code, browser
+// and Steam opacity, thunar, MissionCenter, vlc, PiP float, the file dialogs,
+// Save As, Open, xdg-desktop-portal-gtk float, xwaylandvideobridge, sharing
+// indicators), pypr's pavucontrol/kitty-dropterm scratchpads (Hyprland-only),
+// and per-rule animations, dim_around and stay_focused (niri has none).
+// Not carried: idle_inhibit rules (niri has no such rule; mpv, VLC and
+// browsers playing video inhibit idle themselves), the XWayland rules (niri
+// can't tell an XWayland window apart), PiP pin and keep_aspect_ratio.
+
+// pavucontrol and the yad icon browser: 60% x 70% (centred: niri centres new
+// floating windows). Bundled: floating 40% x 90%.
+window-rule {
+    match app-id=r#"^org\.pulseaudio\.pavucontrol$"#
+    match app-id="^yad-icon-browser$"
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.7; }
+}
+window-rule {
+    match app-id="^chromium$"
+    open-floating true
+}
+window-rule {
+    match title="^update-sys$"
+    open-floating true
+}
+// Windows with neither app id nor title
+window-rule {
+    match app-id="^$" title="^$"
+    open-floating true
+    background-effect {
+        blur false
+    }
+}
+// Rofi: rounding 1
+window-rule {
+    match app-id="^(Rofi|rofi)$"
+    geometry-corner-radius 1
+}
+// Opacity 0.8
+window-rule {
+    match app-id=r#"^net\.davidotek\.pupgui2$"#
+    match app-id="^yad$"
+    match app-id=r#"^com\.github\.tchx84\.Flatseal$"#
+    match app-id=r#"^hu\.kramo\.Cartridges$"#
+    match app-id=r#"^com\.obsproject\.Studio$"#
+    match app-id="^gnome-boxes$"
+    opacity 0.8
+}
+// Unfocused 0.7 (the bundled config makes these 0.8, focused or not)
+window-rule {
+    match app-id=r#"^org\.pulseaudio\.pavucontrol$"# is-active=false
+    match app-id="^(nm-connection-editor|nm-applet|blueman-manager)$" is-active=false
+    match app-id=r#"^org\.freedesktop\.impl\.portal\.desktop\.gtk$"# is-active=false
+    opacity 0.7
+}
+// Picture-in-picture: 25% x 25% in the bottom-right (bundled floats it)
+window-rule {
+    match title="Picture(-| )in(-| )[Pp]icture"
+    default-column-width { proportion 0.25; }
+    default-window-height { proportion 0.25; }
+    default-floating-position x=38 y=32 relative-to="bottom-right"
+}
+// Dialogs the bundled config doesn't float
+window-rule {
+    match title="Export Image as PNG"
+    match title="GIMP Crash Debug"
+    match title="Library"
+    match app-id="^yad$"
+    match app-id="^engrampa$" title="Extract"
+    open-floating true
+}
+// File pickers: 900 x 600, some 900 x 500
+window-rule {
+    match app-id="(?i)^xdg-desktop-portal-gtk$"
+    default-column-width { fixed 900; }
+    default-window-height { fixed 600; }
+}
+window-rule {
+    match app-id="^claudia$" title="Open File"
+    match app-id="^Brave-browser$" title="Open Files"
+    match app-id="^zen$" title="About Zen Browser"
+    match app-id="^xdg-desktop-portal-gtk$" title="Save Image File"
+    open-floating true
+    default-column-width { fixed 900; }
+    default-window-height { fixed 500; }
+}
+// Brave web apps: Element and Reddit float at 90% x 85%; Outlook tiles
+window-rule {
+    match app-id="^Brave-browser$" title="^(Element|Reddit)"
+    open-floating true
+    default-column-width { proportion 0.9; }
+    default-window-height { proportion 0.85; }
+}
+window-rule {
+    match app-id="^Brave-browser$" title="^(Outlook|Microsoft)"
+    open-floating false
+}
+// albert: floating, no border, blur or shadow
+window-rule {
+    match app-id="^albert$"
+    open-floating true
+    focus-ring {
+        off
+    }
+    border {
+        off
+    }
+    shadow {
+        off
+    }
+    background-effect {
+        blur false
+    }
+}
+
+// ── Layer rules ─────────────────────────────────────────────────────────────
+// Blur behind non-AnoShell layer surfaces (GTK menus such as nm-applet's, eww,
+// anyrun, a `launcher`, vicinae). Not carried: Hyprland's per-layer
+// animations (fade for hyprpicker/slurp, popin for launcher, none for vicinae).
+layer-rule {
+    match namespace="^(eww-.+|bar|system-menu|anyrun|gtk-layer-shell|lockscreen|launcher|vicinae)$"
+    background-effect {
+        blur true
+        xray true
+    }
+}

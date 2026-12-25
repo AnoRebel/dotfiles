@@ -37,7 +37,13 @@ local SHADOW_BLACK = "rgba(1a1a1aee)"
 local DROPTERM = "^(kitty-dropterm)$"
 
 -- Layer namespace regex reused for blur/xray, mirrors the old `$layers = ...`.
-local LAYER_NAMESPACES = "^(eww-.+|bar|system-menu|anyrun|gtk-layer-shell|lockscreen|waybar)$"
+-- Includes the Ano quickshell surfaces (WlrLayershell.namespace = "quickshell:*",
+-- e.g. "quickshell:bar:main", "quickshell:sidebarRight") so they get blurred.
+-- `quickshell.*` (no required colon) so it matches BOTH the namespaced layers
+-- (quickshell:bar:main, quickshell:sidebarRight, …) AND the bare `quickshell`
+-- proxy surface that hosts the hover-popup xdg-popups — otherwise those popups
+-- never get blurred.
+local LAYER_NAMESPACES = "^(quickshell.*|eww-.+|bar|system-menu|anyrun|gtk-layer-shell|lockscreen|waybar)$"
 
 ------------------
 ---- MONITORS ----
@@ -81,6 +87,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("iio-hyprland")
 	-- hl.exec_cmd("hypridle")
 	hl.exec_cmd("waybar") -- The top bar
+  hl.exec_cmd("/usr/lib/geoclue-2.0/demos/agent &") -- Location services
 	hl.exec_cmd("~/.config/hypr/scripts/hyprsunset.sh")
 	-- hl.exec_cmd("blueman-applet")                                                        -- Systray app for BT
 	hl.exec_cmd("nm-applet --indicator") -- Systray app for Network/Wifi
@@ -220,6 +227,8 @@ hl.config({
 		disable_autoreload = false,
 		disable_splash_rendering = false,
 		disable_hyprland_logo = true,
+		-- A restarted shell may take the session lock back after a crash (AnoShell locks the session).
+		allow_session_lock_restore = true,
 	},
 
 	decoration = {
@@ -233,6 +242,7 @@ hl.config({
 			xray = true,
 			brightness = 1.0,
 			noise = 0.02,
+			popups = true, -- blur Ano bar hover popups / menus (PopupWindow surfaces)
 		},
 
 		-- drop_shadow = true (legacy key, replaced by shadow.enabled)
@@ -241,7 +251,13 @@ hl.config({
 			offset = { 0, 2 },
 			range = 4,
 			render_power = 3,
-			-- color = SHADOW_BLACK,
+			-- Leaving `color` unset does NOT mean "no tint": Hyprland falls back to
+			-- its built-in rgba(1a1a1aee) — a 93%-opaque near-black. Because the
+			-- shadow is drawn OUTSIDE the surface's rounded shape, that reads as a
+			-- heavy dark halo hugging every rounded corner: waybar, GTK menus
+			-- (nm-applet), and any quickshell layer surface. SHADOW_BLACK is that
+			-- same 93% value, so it is not a fix either. Use a soft 15% black.
+			color = "rgba(00000027)",
 		},
 	},
 
@@ -266,8 +282,8 @@ hl.curve("emphasizedDecel", { type = "bezier", points = { { 0.05, 0.7 }, { 0.1, 
 hl.curve("standard", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
 
 -- Animation configs
-hl.animation({ leaf = "layersIn", enabled = true, speed = 5, bezier = "emphasizedDecel", style = "slide" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 4, bezier = "emphasizedAccel", style = "slide" })
+hl.animation({ leaf = "layersIn", enabled = true, speed = 5, bezier = "emphasizedDecel", style = "popin 93%" })
+hl.animation({ leaf = "layersOut", enabled = true, speed = 4, bezier = "emphasizedAccel", style = "popin 94%" })
 hl.animation({ leaf = "fadeLayers", enabled = true, speed = 5, bezier = "standard" })
 
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 5, bezier = "emphasizedDecel" })
@@ -459,44 +475,61 @@ if hl.plugin and hl.plugin.hyprgrass then
     pattern = {kind = "pinch", fingers = 3, direction = "pinchout"},
     action = hl.dsp.window.fullscreen({ mode = "maximized", action = "set" }), -- mode: maximized | fullscreen and action: set | unset | toggle
   }
-  local function gesture_overview(action)
-    if action == nil then
-      action = "toggle"
-    end
-    if hl.plugin then
-      if hl.plugin.scrolloverview and hl.plugin.hyprgrass then
-        hl.plugin.scrolloverview.overview(action)
-      end
-    end
+  -- 3-finger vertical TOUCHSCREEN swipe toggles the scroll-overview.
+  -- IMPORTANT (verified by testing): `.gesture`'s action here must be the
+  -- dispatcher VALUE returned by scrolloverview.overview("toggle"), passed
+  -- directly — NOT wrapped in function()…end (wrapping stops it firing). swipe
+  -- only works on `.gesture` (not `.bind`). Guard on the plugin being loaded so
+  -- reading .overview doesn't error at config-load when it's absent.
+  if hl.plugin.scrolloverview then
+    hl.plugin.hyprgrass.gesture {
+      pattern = {kind = "swipe", fingers = 3, direction = "vertical"},
+      action = hl.plugin.scrolloverview.overview("toggle"),
+    }
   end
-  hl.plugin.hyprgrass.gesture {
-    pattern = {kind = "swipe", fingers = 3, direction = "vertical"},
-    -- action = function() gesture_overview("toggle") end,
-    action = hl.plugin.scrolloverview.overview("toggle"),
-  }
 end
 
 -------------------
 ---- GESTURES  ----
 -------------------
 
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
--- The old `gesture = 4, right, dispatcher, layoutmsg, focus l` had no direct
--- equivalent: the Lua API has no "dispatcher" action, so we run the layout
--- message dispatcher from a lambda instead.
+-- Layout-aware dispatch helper (official pattern): run whichever message matches
+-- the CURRENT workspace's tiled layout, or a `default` fallback. Used by both the
+-- gestures below and the scrolling-layout keybinds further down, so it's defined
+-- here — before its first use — as Lua locals must be declared before use.
+local function layout_bind(bind_table)
+	return function()
+		local ws = hl.get_active_special_workspace() or hl.get_active_workspace()
+		if not ws then return end
+		local msg = bind_table[ws.tiled_layout] or bind_table.default
+		if msg then hl.dispatch(msg) end
+	end
+end
+
+-- 3-finger horizontal = continuous workspace swipe (native `action="workspace"`,
+-- defined in the MODULAR SCROLLING-LAYOUT section). Left untouched — a function
+-- action there breaks the smooth continuous swipe.
+
+-- 4-finger left/right — LAYOUT-AWARE discrete swipe (function actions are fine
+-- for discrete directional gestures). On a scrolling workspace it scrolls the
+-- column strip; on other layouts it moves window focus left/right. This is the
+-- primary touchpad column-scroll for scrolling workspaces (per user request).
+-- Uses the official `layout_bind` helper (defined above) so it self-adapts.
 hl.gesture({
 	fingers = 4,
 	direction = "right",
-	action = function()
-		hl.dispatch(hl.dsp.layout("focus l"))
-	end,
+	action = layout_bind({
+		scrolling = hl.dsp.layout("move +col"),
+		default   = hl.dsp.layout("focus l"),
+	}),
 })
 hl.gesture({
 	fingers = 4,
 	direction = "left",
-	action = function()
-		hl.dispatch(hl.dsp.layout("focus r"))
-	end,
+	action = layout_bind({
+		scrolling = hl.dsp.layout("move -col"),
+		default   = hl.dsp.layout("focus r"),
+	}),
 })
 -- hl.gesture({ fingers = 3, direction = "down",     action = function() hl.dispatch(hl.dsp.global("overview:open")) end })
 -- hl.gesture({ fingers = 3, direction = "up",       action = function() hl.dispatch(hl.dsp.global("overview:close")) end })
@@ -546,7 +579,7 @@ hl.bind(
 )
 -- hl.bind(mainMod .. "+SHIFT+c", hl.dsp.exec_cmd([[hyprpicker -a && notify-send.py "Hyprpicker" "$(wl-paste)"]]))
 hl.bind(mainMod .. "+SPACE", hl.dsp.window.float({ action = "toggle" })) -- Allow a window to float
-hl.bind(mainMod .. "+R", hl.dsp.exec_cmd("$HOME/.config/rofi/scripts/launcher.sh")) -- Show the graphical app launcher
+hl.bind(mainMod .. "+R", hl.dsp.exec_cmd("$HOME/.local/bin/anos run launcher")) -- The launcher: AnoShell's or your rofi script (Settings → Modules → Default Applications → Launcher)
 hl.bind(mainMod .. "+D", hl.dsp.exec_cmd("vicinae toggle")) -- Show the graphical app launcher
 -- hl.bind(mainMod .. "+D",    hl.dsp.exec_cmd("rofi -modi run,window,combi,ssh -show drun -show-icons"))
 -- hl.bind(mainMod .. "+D",    hl.dsp.exec_cmd("dmenu-wl_run -i -h 26 -nb '#191919' -nf '#fea63c' -sb '#00695C' -sf '#ECECEC' -fn 'DroidSansMono Nerd Font:bold:pixelsize=12' -p 'Run: '"))
@@ -638,6 +671,49 @@ hl.bind(mainMod .. "+grave", function()
 		hl.plugin.scrolloverview.overview("toggle")
 	end
 end) -- can be: toggle, select, off/disable or on/enable
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- MODULAR SCROLLING-LAYOUT NAVIGATION (keybinds + gestures)
+-- ════════════════════════════════════════════════════════════════════════════
+-- The built-in `scrolling` layout is column based: HORIZONTAL = move between /
+-- scroll columns, VERTICAL = focus within a column (windows stack vertically).
+-- Everything here is LAYOUT-AWARE — it acts only on whichever workspace
+-- currently uses the scrolling layout (see SCROLLING_WORKSPACES below) and falls
+-- back to sensible behaviour on dwindle/master, so the same keys/gestures stay
+-- useful everywhere and never error on the wrong layout. To apply 2D scrolling
+-- to more workspaces, just add rows to SCROLLING_WORKSPACES — no other edits.
+
+-- (layout_bind helper is defined earlier, before the GESTURES section, since a
+-- gesture there also uses it — Lua locals must be declared before first use.)
+
+-- ── Keybinds ────────────────────────────────────────────────────────────────
+-- Horizontal column scroll (move the viewport over the column strip).
+hl.bind(mainMod .. " + CTRL + right", layout_bind({ scrolling = hl.dsp.layout("move +col") }))
+hl.bind(mainMod .. " + CTRL + left",  layout_bind({ scrolling = hl.dsp.layout("move -col") }))
+-- Reorder: swap the focused column with its neighbour (wraps).
+hl.bind(mainMod .. " + SHIFT + comma",  layout_bind({ scrolling = hl.dsp.layout("swapcol l"), dwindle = hl.dsp.layout("swapsplit") }))
+hl.bind(mainMod .. " + SHIFT + period", layout_bind({ scrolling = hl.dsp.layout("swapcol r"), dwindle = hl.dsp.layout("togglesplit") }))
+-- Fit columns into view: active / visible.
+hl.bind(mainMod .. " + CTRL + f", layout_bind({ scrolling = hl.dsp.layout("fit active") }))
+hl.bind(mainMod .. " + CTRL + SHIFT + f", layout_bind({ scrolling = hl.dsp.layout("fit visible") }))
+-- Promote a window into its own new column / expel back.
+hl.bind(mainMod .. " + CTRL + up",   layout_bind({ scrolling = hl.dsp.layout("promote") }))
+hl.bind(mainMod .. " + CTRL + down", layout_bind({ scrolling = hl.dsp.layout("expel") }))
+
+-- ── Touchpad gesture (built-in) ─────────────────────────────────────────────
+-- 3-finger horizontal = workspace switch, using the STOCK continuous
+-- `action = "workspace"` gesture. (A function action here fired only once per
+-- swipe and jumped to the wrong workspace — it loses Hyprland's live
+-- drag-tracking/animation.) Column scrolling on scrolling workspaces is on the
+-- Super+Ctrl+arrow keybinds above instead, not this gesture.
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+-- ── Touchscreen gesture (hyprgrass) ─────────────────────────────────────────
+-- NOTE: hyprgrass `.gesture` function-actions don't fire reliably here (same
+-- issue seen with the scroll-overview gesture), so a column-scroll touch gesture
+-- is intentionally NOT bound — it would be dead. Column scrolling is available
+-- via the Super+Ctrl+arrow keybinds; touchscreen users keep the existing
+-- workspace-swipe + 3-finger overview gestures defined in the PLUGINS section.
 
 -------------------------------
 ---- MEDIA & SPECIAL KEYS  ----
@@ -749,7 +825,7 @@ hl.window_rule({ match = { class = "^(VSCode)$" }, opacity = "0.8 0.8" })
 -- hl.window_rule({ match = { class = "^(wofi)$" }, opacity = "0.8 0.6" })
 -- hl.window_rule({ match = { class = "^(wofi)$", title = "^(clippick)$" }, move = "100%-433 53" })
 hl.window_rule({
-	match = { class = "^(Rofi)$" },
+	match = { class = "^(Rofi|rofi)$" },
 	stay_focused = true,
 	rounding = 1,
 	dim_around = true,
@@ -935,21 +1011,82 @@ hl.window_rule({ match = { title = "^(Confirm to replace files)$" }, float = tru
 hl.window_rule({ match = { title = "^(File Operation Progress)$" }, float = true })
 hl.window_rule({ match = { class = "^(xdg-desktop-portal-gtk)$" }, float = true })
 hl.window_rule({ match = { class = "^(yad)$" }, float = true })
+-- albert paints a small rounded search bar inside a much larger surface whose
+-- surrounding padding is fully transparent. Blurring the window blurs that
+-- padding too, drawing a big grey slab around the bar. Its own panel background
+-- and drop shadow come from albert's Qt theme, not from Hyprland.
+hl.window_rule({ match = { class = "^(albert)$" }, float = true, border_size = 0, stay_focused= true, focus_on_activate = true })
+hl.window_rule({ match = { class = "^(albert)$" }, no_blur = true, no_shadow = true })
 
 -- Layer rules
-hl.layer_rule({ match = { namespace = LAYER_NAMESPACES }, blur = true, ignore_alpha = 0 })
+--
+-- ignore_alpha is the alpha threshold BELOW which a pixel is not blurred. Setting
+-- it to 0 means "blur even fully transparent pixels", so the invisible padding a
+-- surface leaves around its rounded body gets blurred and colour-tinted, and you
+-- see a halo hugging every rounded corner (waybar, nm-applet menus, swaync).
+-- Pick a threshold above the padding (alpha 0) but below the most translucent
+-- panel background we want blurred — rofi's is #00000060, i.e. alpha 0.376.
+-- GTK/menu surfaces (nm-applet, gtk-layer-shell, swaync) leave transparent
+-- PADDING around their rounded body, so they need a threshold above 0 or that
+-- padding blurs into a halo.
+local BLUR_IGNORE_ALPHA = 0.2
+-- The quickshell SIDEBARS draw a full-bleed translucent fill (colLayer0 = base
+-- colour transparentized) with NO stray transparent padding, so a 0.2 threshold
+-- would wrongly skip them and they'd render flat-transparent. They need ~0 so the
+-- translucent fill still gets blurred.
+local QS_IGNORE_ALPHA = 0.0
+
+hl.layer_rule({ match = { namespace = LAYER_NAMESPACES }, blur = true, ignore_alpha = QS_IGNORE_ALPHA })
+-- ...but the GTK/waybar members of that group DO have transparent padding around
+-- a rounded body and would halo at threshold 0, so override them back to 0.2
+-- (later rules win). The quickshell BAR keeps the low threshold so its own
+-- translucent fill stays blurred (0.2 made it render flat-opaque); the bar's
+-- hover-popout halo is handled on the ano side instead, not here.
+hl.layer_rule({ match = { namespace = "^(gtk-layer-shell|waybar)$" }, ignore_alpha = BLUR_IGNORE_ALPHA })
+-- TODO: bar hover-popouts (bare `quickshell` namespace) still show a blur halo;
+-- an ignore_alpha override here did NOT fix it, so it is likely an ano-side draw
+-- issue (border/shape gutter), not a compositor threshold. Investigate in
+-- BarWidgetPopout.qml. (See project memory.)
+-- blur_popups: the quickshell bar/sidebars host their hover popups as
+-- layer-surface popups; decoration:blur:popups only covers WINDOW popups, so
+-- the popups stayed translucent-not-blurred. This layer rule blurs them.
+hl.layer_rule({ match = { namespace = LAYER_NAMESPACES }, blur_popups = true })
+-- The connected-corner frame (AnoScreen) is a full-screen transparent decorative
+-- layer that draws its own shapes; blurring the whole layer produces a misplaced
+-- blur strip. Explicitly exclude it (later rules win). NOTE: the namespace is
+-- `quickshell:anoScreen` — the old `connectedBg` name matched nothing.
+hl.layer_rule({ match = { namespace = "^quickshell:anoScreen$" }, blur = false })
+-- The pill's window is a fixed envelope larger than the pill (so it animates
+-- without resizing): blur only where it actually paints.
+hl.layer_rule({ match = { namespace = "^quickshell:anospot$" }, ignore_alpha = 0.3 })
+-- No compositor blur on AnoShell layers that are opaque cards or draw their
+-- own shapes: the blur can't be seen there, yet every animated frame paid for
+-- it (control panel open/close: p90 33 ms/frame → 17 ms without it).
+hl.layer_rule({ match = { namespace = "^quickshell:(controlPanel|media|hud|weather|calendar|cheatsheet|wallpaper|clipboard|search|settings|osd|altSwitcher|taskview|anoview|session|lock|recordingOsd|familyTransition|frameExclusion|anospot:(edgePicker|peek|wspreview|stash))$" }, blur = false })
+-- Polkit prompt with polkit.blur off: dimmed only.
+hl.layer_rule({ match = { namespace = "^quickshell:polkitPlain$" }, blur = false })
 hl.layer_rule({ match = { namespace = "^(bar|gtk-layer-shell)$" }, xray = true })
 
-hl.layer_rule({ match = { namespace = "rofi" }, blur = true, ignore_alpha = 0 })
-hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0 })
-hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true, ignore_alpha = 0 })
-hl.layer_rule({ match = { namespace = "swaync-control-center" }, blur = true, ignore_alpha = 0 })
-hl.layer_rule({ match = { namespace = "deadd-notification-center" }, blur = true, ignore_alpha = 0 })
+-- rofi has no stray padding beyond its rounded corners (alpha 0), and one
+-- launcher theme (type-3/style-1) is deliberately black/10% (alpha 0.1), which
+-- the shared 0.2 threshold skipped. 0.05 blurs it and still skips the corners.
+hl.layer_rule({ match = { namespace = "rofi" }, blur = true, ignore_alpha = 0.05 })
+hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = BLUR_IGNORE_ALPHA })
+hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true, ignore_alpha = BLUR_IGNORE_ALPHA })
+hl.layer_rule({ match = { namespace = "swaync-control-center" }, blur = true, ignore_alpha = BLUR_IGNORE_ALPHA })
+-- swaync sits top-right: slide its popups and panel in from the right.
+hl.layer_rule({ match = { namespace = "^swaync-(notification-window|control-center)$" }, animation = "slide right" })
+hl.layer_rule({ match = { namespace = "deadd-notification-center" }, blur = true, ignore_alpha = BLUR_IGNORE_ALPHA })
 hl.layer_rule({ match = { namespace = "logout_dialog" }, blur = true })
 
 hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "fade" }) -- Colour picker out animation
 hl.layer_rule({ match = { namespace = "logout_dialog" }, animation = "fade" }) -- wlogout
 hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" }) -- slurp
+
+-- AnoShell surfaces that animate themselves (slides, fades, morphs): no
+-- compositor map/unmap animation on top, or two animations fight on every
+-- open and close. Same rule as the bundled ano/external/hyprland/hyprland.lua.
+hl.layer_rule({ match = { namespace = "^quickshell:(sidebarLeft|sidebarRight|anospot|anospot:.*|osd|notifPopup|search|clipboard|controlPanel|media|session|settings|weather|anoview|wallpaper|bar:.*|dock|anoScreen|altSwitcher|taskview|networkOrbit|customize|displayConfirm|polkit|polkitPlain|screenshot|familyTransition|background|corner:.*|frameExclusion|topLayer|lock)$" }, no_anim = true })
 
 hl.layer_rule({ match = { namespace = "launcher" }, animation = "popin 80%" })
 hl.layer_rule({ match = { namespace = "launcher" }, blur = true })
@@ -971,8 +1108,20 @@ hl.layer_rule({
 })
 
 -- Workspace rules
--- Scroll rules
--- hl.workspace_rule({ workspace = "3", layout = "scrolling" })
--- hl.workspace_rule({ workspace = "3", layout_opts = { direction = "down" } })
-hl.workspace_rule({ workspace = "4", layout = "scrolling" })
-hl.workspace_rule({ workspace = "4", layout_opts = { direction = "right" } })
+-- ── Dynamic scrolling workspaces (modular) ──────────────────────────────────
+-- Each entry turns a workspace into a 2D scrolling workspace (built-in
+-- `scrolling` layout: horizontal column scroll + vertical intra-column stack).
+-- To enable it on more workspaces, just add rows here — nothing else changes;
+-- the SCROLLING_LAYOUT keybinds above are layout-aware and apply automatically
+-- on whichever workspace currently uses the scrolling layout.
+--   workspace  = the workspace id (string)
+--   direction  = initial scroll/new-window direction: "right"|"left"|"down"|"up"
+local SCROLLING_WORKSPACES = {
+	{ workspace = "4", direction = "right" },
+	-- { workspace = "3", direction = "down" },
+}
+
+for _, ws in ipairs(SCROLLING_WORKSPACES) do
+	hl.workspace_rule({ workspace = ws.workspace, layout = "scrolling" })
+	hl.workspace_rule({ workspace = ws.workspace, layout_opts = { direction = ws.direction } })
+end

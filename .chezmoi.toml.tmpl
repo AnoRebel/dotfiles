@@ -1,18 +1,18 @@
 encryption = "age"
 [age]
-    identity = "~/.config/chezmoi/key.txt"
-    recipient = "age1ytyarpug0hlclnygr22f6rzsakqfs6tyzndxrnrchzyzgq65a46qg2t8a7"
+    identity = "~/.config/chezmoi/key-pq.txt"
+    recipient = "age1pq124tzz26njfdyyq7uq89q6vgk09t3jyljp97h5r20skzxc5rql23ucnrz4xxhq4ea67ezwd3az93xreshzneeyskq6qjxksdvucxgran9d5lt522z7pw8ragx8nmhac3edt0ag9ztgzc2yeynlw9ckwcn9pm988vng7e3g4m6n5yradm8dsz4wqn0je904ctkwlwxn4kejpudvs6pc64xpa5tjvqfkkp3w8w6tdgnhsng0k5jddgnumvx9auxcduqkvmkh49qphmhp008286f4qmsnrp2psdux75g7gkh0d6dp9tkk9kazkzqqs3ykyls0vmw3zr42yhwgkm3crgh7rhmedyhw3k0tvac6x9jj9688x6hnh2rx7vexlyxc2vl83vspt0vpst5wgj5l3h80at0l0atmlh9rf02cya67gq26vaezuf6cmyg0qtn25n3jyamypxw5vjjfkk3e4lnqrtu5ad0jcda5fnjx07htzcp3xzvse69snrnyqcjfjhvkhuzyadzzlp3tgzs5wq2qsyxq487gujwpwq372pxdfu5wyarvjjx829ya96ge4gt4tjm49gydcwajyg7lzaqexs59vxtz4mnt2wvqepm32w8gs22ccegrch8zqg23dwuc4cf9wry3563m8e2ev8eystlvxs5k4nyv5dm3cmspsm5ftsl2yr34caa7fvtms92fd6cngeppwj0sgvs0mnqhl2jqfdg0y2xdv495cu2fs5vdeq3dgjqgqsqycepcm92vm5mz9rvdrt3serqx2my6mzls344ee6q5ua69rl4y4m8zr9hcvcesdcgeanxhqge78zp249rts5c3tq2v4u53suprjp2zyzeq8rqujksr0fdrf52x4kjk59nhkj5h8zk2kwsgl30k7ktddrmhf5mmae3pzctspchgj5fe699g03xwjrj8pn0hp3jxumg0quyzw2y890pva53yg62w7rf4jm768zgdvfzx2phsxe40vdu2qppsmy2g0k6hmwmts47kzhqqe2mpv4q0xv5g83hs67we39cca3jgvff9r39h4h04nfg9x799pcv9c6syutmh332nq7xy6ggazxvnggqckx9nzlvg6tn8wqrfxxtp5kp386jfk4jr9p6fd43aqxzgxqnd7vy53qmwalp6tra0udntlm3s95fsxtw4zqdadfycfpymsqcap8njzhu48j0yce08svhmzg39wyzrq3qsm465pw3ckgr55cqatx80ksjzdrpyzeecgqgwx2xdx74xvdj5ad8yg9uvdasaush7dfk99h52mtmf9au4wfqh6z580xrsvqrjnem43jv3xt0x3pnf6pfc0e85x7qc9e7cvmy5xa4037stuhmxgqulv2wz7v632cy08c5vtp0j9ytxz6cy24kwgeck2hc2fm7tv8qzf5jrfjfeqm4rrskwcyd3s0lzz7y4rr3dssnk0qheje0kkxdyefqyer9d5f2mk248040d386sdfuhfz3dpvc9qy5xxlag3r4994g88q6ljzgjgg882hhfwqh0pja5dsyx5uhwear8vqyh3ja0zxag7q834v8j0de8l58guwul35frfvtr2mt6r24dnrud0uqn2daqc5enqy3ylkvxedxva474w8zlmxw6qzs9cue253ntsaw2yzkeuftfq99j5luf83kexscn32stx3e2sdxs435jf99cqn20prwk9pzzry6fkez37ulc5njzwftwp7rp7qk2c5n3s6dwmu5pzsndwnnrh56g638c2ycgas3sethhrq96va2n38rjveug4d6qucdw3ffuhyhv4nh9pmpxl6aq2jltp7r0j0wady2r3xfgpln026lm9skjcfaxxj866ekeafem9npt5t669av26fflh336yh8g04z585huarw04edp8xx4e0zd3zuujc52qwku7am"
 
 [edit]
     command = "avim"
     args = ["-f"]
 
 [diff]
-    # pager = "delta -s"
-    pager = "hunk diff --watch"
+    # pager = "delta"
+    # pager = "hunky"
     # pager = "diff-so-fancy"
-    # command = "meld"
-    # args = ["--diff", "%destination", "%target"]
+    command = "meld"
+    args = ["--diff", "%destination", "%target"]
 
 [merge]
     command = "avim"

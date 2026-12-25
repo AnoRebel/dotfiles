@@ -1,4 +1,0 @@
-module qs.modules.overview
-AnoView 1.0 AnoView.qml
-SearchBox 1.0 SearchBox.qml
-WindowThumbnail 1.0 WindowThumbnail.qml

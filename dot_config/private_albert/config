@@ -13,12 +13,18 @@ enabled=true
 fuzzy=true
 terminal=kitty
 
+[bluetooth]
+enabled=true
+fuzzy=true
+
 [calculator_qalculate]
 enabled=true
 parsing_mode=0
 
 [clipboard]
 enabled=true
+fuzzy=true
+history_length=1000
 persistent=true
 
 [commandline]
@@ -26,6 +32,7 @@ enabled=true
 
 [datetime]
 enabled=true
+show_date_on_empty_query=false
 
 [docs]
 enabled=true
@@ -48,7 +55,7 @@ enabled=true
 enabled=true
 
 [obsidian]
-enabled=true
+enabled=false
 
 [path]
 enabled=true
@@ -57,10 +64,46 @@ enabled=true
 fuzzy=true
 
 [python]
-enabled=false
+enabled=true
+
+[python.arch_wiki]
+enabled=true
+
+[python.aur]
+enabled=true
+
+[python.docker]
+enabled=true
+
+[python.emoji]
+enabled=true
+
+[python.kill]
+enabled=true
+
+[python.locate]
+enabled=true
+
+[python.pacman]
+enabled=true
+
+[python.python_eval]
+enabled=true
+
+[python.translators]
+enabled=true
+
+[python.unit_converter]
+enabled=true
+
+[python.wikipedia]
+enabled=true
+
+[python.zeal]
+enabled=true
 
 [snippets]
-enabled=false
+enabled=true
 
 [ssh]
 enabled=true
@@ -75,6 +118,9 @@ enabled=true
 enabled=true
 
 [urlhandler]
+enabled=true
+
+[vpn]
 enabled=true
 
 [websearch]

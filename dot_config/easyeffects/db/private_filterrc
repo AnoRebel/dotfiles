@@ -1,6 +1,7 @@
 [soe][Filter#0]
-frequency=18
-mode=6
-quality=0.7
-slope=3
+equalMode=1
+frequency=88
+quality=7
+slope=5
 type=1
+width=6.953334808349609

@@ -11,7 +11,7 @@ export def ex [file: string] {
         print $"(ansi red)'($file)' is not a valid file(ansi reset)"
         return
     }
-    match ($file | path parse | get extension | str downcase) {
+    match ($file | path parse | get extension | str lowercase) {
         "tar.bz2" => { tar xjf $file }
         "tbz2"    => { tar xjf $file }
         "tar.gz"  => { tar xzf $file }

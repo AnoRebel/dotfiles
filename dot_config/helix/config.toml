@@ -1,0 +1,46 @@
+[keys.normal]
+C-d = ":half-page-down-smooth"
+C-u = ":half-page-up-smooth"
+pageup = ":page-up-smooth"
+pagedown = ":page-down-smooth"
+C-h = ":scooter"
+C-g = [
+    # ":write-all",
+    ":new",
+    ":insert-output lazygit",
+    ":buffer-close!",
+    ":redraw",
+    ":reload-all"
+]
+C-n = ":forest-open"
+
+[keys.normal.space.o]
+o = ":oil"
+e = ":oil-enter"
+b = ":oil-back"
+g = ":oil-root"
+s = ":oil-save"
+r = ":oil-refresh"
+q = ":oil-close"
+h = ":oil-toggle-hidden"
+i = ":oil-toggle-git-ignored"
+
+[keys.normal.space.o.m]
+y = ":oil-yank"
+x = ":oil-cut"
+p = ":oil-paste"
+c = ":oil-clipboard-clear"
+
+# [keys.normal]
+# "\\" = ":streal-open --per-branch"
+
+# [keys.select]
+# "\\" = ":streal-open"
+
+# [keys.normal.space.t]
+# o = ":open-term"
+# t = "Shift-Tab"
+# n = ":new-term"
+# s = ":switch-term"
+# h = ":hide-terminal"
+# x = ":kill-current-terminal"

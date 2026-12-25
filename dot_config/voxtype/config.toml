@@ -1,0 +1,52 @@
+engine = "whisper"
+[hotkey]
+key = "HOME"
+mode = "push_to_talk"
+enabled = true
+
+[audio]
+device = "default"
+max_duration_secs = 120
+pause_media = false
+duck_media = false
+duck_media_volume_percent = 34
+duck_media_fade_ms = 150
+
+[audio.feedback]
+enabled = false
+theme = "default"
+volume = 0.699999988079071
+
+[whisper]
+model = "small"
+mode = "local"
+language = "auto"
+translate = false
+flash_attention = false
+on_demand_loading = false
+gpu_isolation = false
+
+[output]
+mode = "type"
+fallback_to_clipboard = true
+auto_submit = false
+shift_enter_newlines = false
+pre_type_delay_ms = 0
+
+[text]
+spoken_punctuation = false
+smart_auto_submit = false
+
+[vad]
+enabled = false
+backend = "auto"
+threshold = 0.5
+
+[meeting]
+enabled = false
+
+[meeting.diarization]
+enabled = false
+
+[meeting.audio]
+source = "mic"

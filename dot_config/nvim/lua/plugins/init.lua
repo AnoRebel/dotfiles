@@ -13,6 +13,14 @@ return {
     end,
   },
 
+  {
+    "lambdalisue/suda.vim",
+    cmd = { "SudaRead", "SudaWrite" },
+    keys = {
+      { "<leader>W", "<cmd>SudaWrite<CR>", desc = "Suda Write" },
+    },
+  },
+
   -- test new blink
   -- { import = "nvchad.blink.lazyspec" },
 

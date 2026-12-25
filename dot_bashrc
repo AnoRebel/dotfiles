@@ -174,7 +174,18 @@ if [ -f /etc/bash.command-not-found ]; then
 	. /etc/bash.command-not-found
 fi
 
-source <(kitty + complete setup bash)
+# kitty completions
+if command -v kitty >/dev/null 2>&1; then
+	kitty + complete setup bash | source /dev/stdin
+fi
+
+for f in \
+    "$HOME/.local/state/nix/profile/etc/profile.d/hm-session-vars.sh" \
+    "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
+do
+    [ -f "$f" ] && . "$f"
+done
+prompt_nix_shell_setup
 
 # export MANPATH="/usr/local/man:$MANPATH"
 
@@ -219,7 +230,7 @@ alias alert='notify-send -u low -i "$([ $? = 0 ] && echo terminal || echo error)
 # might conflict with emacs org mode
 #alias -s {at,ch,com,de,net,org}="background $BROWSER"
 
-alias ls='eza -hUumF --icons --git --git-repos --color=automatic --color-scale=all --smart-group'
+alias ls='eza -hUumF --icons --git --git-repos --color=auto --color-scale=all --smart-group'
 alias l='ls -l'
 alias la='ls -a'
 alias lr='ls -ar'
@@ -257,26 +268,42 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export DENO_INSTALL="$HOME/.deno"
 export PATH="$DENO_INSTALL/bin:$PATH"
 
+eval "$($HOME/.local/bin/mise activate bash)"
+
+export PATH="$HOME/.local/share/mise/shims:$PATH"
+
 # . $HOME/z/z.sh
-eval "$(zoxide init bash)"
+# zoxide
+if command -v zoxide >/dev/null 2>&1; then
+	eval "$(zoxide init bash)"
+fi
 
 # eval "$(pipenv --completion)"
-eval "$(register-python-argcomplete pipx)"
+# eval "$(register-python-argcomplete pipx)"
 
 export KERL_CONFIGURE_OPTIONS="--with-odbc=/var/lib/pacman/local/unixodbc-$(pacman -Q unixodbc | cut -d' ' -f2)"
 export ERL_AFLAGS="-kernel shell_history enabled"
 
-[ -f ~/.fzf.bash ] && source ~/.fzf.bash
+# [ -f ~/.fzf.bash ] && source ~/.fzf.bash
+# fzf
+if command -v fzf >/dev/null 2>&1; then
+	source <(fzf --bash)
+fi
 
 [ -f "$HOME/.ghcup/env" ] && source "$HOME/.ghcup/env" # ghcup-env
 
-export PATH="$PATH:/opt/mssql-tools18/bin"
+# export PATH="$PATH:/opt/mssql-tools18/bin"
 
 . "$HOME/.cargo/env"
 
-# source ~/.bash_completions/alacritty
+# Bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
 
-eval "$($HOME/.local/bin/mise activate bash)"
+# nub
+export PATH="$HOME/.nub/bin:$PATH"
+
+# source ~/.bash_completions/alacritty
 
 # Turso
 export PATH="$HOME/.turso:$PATH"
@@ -285,15 +312,28 @@ export PATH="$HOME/.local/share/bob/nvim-bin:$PATH"
 # Add .NET Core SDK tools
 export PATH="$PATH:$HOME/.dotnet/tools"
 
-eval "$(atuin init bash)"
+if command -v wt >/dev/null 2>&1; then
+	eval "$(command wt config shell init bash)"
+fi
+
+# atuin
+if command -v atuin >/dev/null 2>&1; then
+	eval "$(atuin init bash --disable-up-arrow)"
+fi
+
+# Oh My Pi
+if command -v omp >/dev/null 2>&1; then
+  eval "$(omp completions bash)"
+fi
 
 # export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' # optional
 # source <(carapace _carapace)
+
+[ -f ~/.forgit/forgit.plugin.zsh ] && source ~/.forgit/forgit.plugin.zsh
+[ -f ~/.emoji-cli/fuzzy-emoji-zle.zsh ] && source ~/.emoji-cli/fuzzy-emoji-zle.zsh
+[ -f "$HOME/.ghcup/env" ] && source "$HOME/.ghcup/env"
 
 source "$HOME/.bash_completions/please.sh"
 source "$HOME/.local/share/bash-completion/completions/deno.bash"
 
 [[ ${BLE_VERSION-} ]] && ble-attach
-export PATH=$PATH:/home/ano/go/bin
-
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi

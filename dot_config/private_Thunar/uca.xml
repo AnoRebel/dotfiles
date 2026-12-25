@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Open Terminal Here</name>
+	<submenu></submenu>
+	<unique-id>1782083319431285-1</unique-id>
+	<command>exo-open --working-directory %f --launch TerminalEmulator</command>
+	<description>Example for a custom action</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+
+<action>
+	<icon>folder-remote</icon>
+	<name>Share folder (TwinDesk)</name>
+	<unique-id>twindesk-share-folder</unique-id>
+	<command>/opt/TwinDesk/twindesk --td share %f</command>
+	<description>Share this folder with your devices</description>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+
+<action>
+	<icon>document-send</icon>
+	<name>Send to Rebel (TwinDesk)</name>
+	<unique-id>twindesk-send-files</unique-id>
+	<command>/opt/TwinDesk/twindesk --send-files %F</command>
+	<description>Send the selected files with TwinDesk</description>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+</actions>

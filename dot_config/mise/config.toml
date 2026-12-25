@@ -1,14 +1,22 @@
 [tool_alias.node.versions]
-lts = "24"
-prev = "22"
+lts = "26"
+prev = "24"
 
 [tools]
 erlang = "29"
 elixir = "1.20.0-otp-29"
-node = { version = "lts", postinstall = "corepack enable" }
+node = "lts"
 go = "latest"
-golangci-lint = "v2.11.4"
+golangci-lint = "latest"
 air = "latest"
+neovim = "latest"
+aube = "latest"
+sqlc = "latest"
+staticcheck = "latest"
+"github:can1357/oh-my-pi" = "latest"
+"npm:yoinks" = "latest"
+task = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["python"]
+auto_update = true

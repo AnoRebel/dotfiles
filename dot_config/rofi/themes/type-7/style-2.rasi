@@ -45,7 +45,7 @@ window {
     enabled:                     true;
     border-radius:               20px;
     cursor:                      "default";
-    background-color:            @background;
+    background-color:            #180F39D9;  /* 85%: translucent, blurred by Hyprland */
 }
 
 /*****----- Main Box -----*****/

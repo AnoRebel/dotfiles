@@ -1,3 +1,4 @@
 [soe][Maximizer#0]
-release=42
-threshold=-5.999999999999994
+inputGain=1
+release=21
+threshold=-7

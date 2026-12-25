@@ -1,7 +1,7 @@
 # =================================================================================================
 # Global hotkeys (cannot conflict with other hotkeys)
 confirm = ['enter', 'right', 'l']
-quit = ['q', 'esc']
+quit = ['q', ''] # 'esc'
 cd_quit = ['Q', '']
 # movement
 list_up = ['up', 'k']

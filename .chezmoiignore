@@ -1,3 +1,13 @@
 # Prompt contents are private runtime data, not configuration.
 .pi/agent/prompt-stash.json
 .pi/agent/prompt-stash.json.*
+
+# Shell history, never configuration.
+.config/znt/privhist.db
+
+# AnoShell's installer replaces these with links into its checkout. Leave the
+# links alone; machines without AnoShell get the standalone versions.
+{{ range list ".config/hypr/hyprland.lua" ".config/niri/config.kdl" -}}
+{{ $st := lstat (joinPath $.chezmoi.homeDir .) -}}
+{{ if and $st (eq $st.type "symlink") }}{{ . }}{{ end }}
+{{ end -}}

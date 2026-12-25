@@ -3,10 +3,10 @@
 theme = 'pywal'
 # 
 # The editor files will be opened with. (Leave blank to use the EDITOR environment variable).
-editor = ''
+editor = 'avim'
 # 
 # The editor directories will be opened with. (Leave blank to use the default editors).
-dir_editor = ''
+dir_editor = 'thunar'
 # 
 # Auto check for update
 auto_check_update = true
@@ -30,7 +30,7 @@ default_directory = '.'
 file_size_use_si = false
 # 
 # Default sort type (0: Name, 1: Size, 2: Date Modified, 3: Type, 4: Natural).
-default_sort_type = 0
+default_sort_type = 2
 # 
 # Default sort order (false: Ascending, true: Descending).
 sort_order_reversed = false
@@ -65,7 +65,7 @@ nerdfont = true
 show_select_icons = true
 # 
 # Set transparent background or not (this only work when your terminal background is transparent)
-transparent_background = false
+transparent_background = true
 # 
 # File preview width allow '0' (this mean same as file panel),'x' x must be less than 10 and greater than 1 (This means that the width of the file preview will be one xth of the total width.)
 file_preview_width = 0
@@ -99,8 +99,8 @@ border_middle_right = '┤'
 # Plugins means that you need to install some external dependencies to use them.
 # 
 # Show more detailed metadata, please install exiftool before enabling this plugin!
-metadata = false
+metadata = true
 # Enable MD5 checksum generation for files
 enable_md5_checksum = false
 # Zoxide support for the fast navigation
-zoxide_support = false
+zoxide_support = true

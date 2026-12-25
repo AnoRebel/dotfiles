@@ -59,7 +59,7 @@ alias -s {cbr,cbz}="background $COMICER"
 # might conflict with emacs org mode
 alias -s {at,ch,com,de,net,org}="background $BROWSER"
 
-alias ls='eza -hUumF --icons --git --git-repos --color=automatic --color-scale=all --smart-group'
+alias ls='eza -hUumF --icons --git --git-repos --color=auto --color-scale=all --smart-group'
 alias l='ls -l'
 alias la='ls -a'
 alias lr='ls -ar'
@@ -220,6 +220,13 @@ fi
 if command -v kitty >/dev/null 2>&1; then
   kitty + complete setup zsh | source /dev/stdin
 fi
+
+for f in \
+    "$HOME/.local/state/nix/profile/etc/profile.d/hm-session-vars.sh" \
+    "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
+do
+    [ -f "$f" ] && . "$f"
+done
 prompt_nix_shell_setup
 
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
@@ -231,6 +238,11 @@ fi
 # atuin
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh --disable-up-arrow)"
+fi
+
+# Oh My Pi
+if command -v omp >/dev/null 2>&1; then
+  eval "$(omp completions zsh)"
 fi
 
 # Erlang

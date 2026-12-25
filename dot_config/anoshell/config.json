@@ -1,0 +1,275 @@
+{
+  "dock": {
+    "enable": false,
+    "position": "bottom"
+  },
+  "calendar": {
+    "holidays": {
+      "enable": true
+    },
+    "externalSync": {
+      "enable": true
+    }
+  },
+  "altSwitcher": {
+    "maxVisible": 7,
+    "scrimDim": 0,
+    "backgroundOpacity": 0.85,
+    "useMostRecentFirst": true,
+    "animationDurationMs": 200,
+    "enableAnimation": true,
+    "style": "fan"
+  },
+  "appearance": {
+    "fonts": {
+      "main": "Adwaita Mono",
+      "scale": 0.8
+    },
+    "connectedCorners": {
+      "enable": true,
+      "thickness": 3,
+      "opacity": 0.33,
+      "blur": true,
+      "radius": 13
+    },
+    "shadows": {
+      "enable": true
+    },
+    "radius": {
+      "enable": true
+    },
+    "lookTextures": true
+  },
+  "apps": {
+    "launcher": "custom",
+    "launcherCommand": "~/.config/rofi/scripts/launcher.sh"
+  },
+  "autostart": {
+    "entries": [
+      {
+        "command": "vicinae server",
+        "enabled": true,
+        "delayMs": 0
+      },
+      {
+        "command": "/usr/lib/geoclue-2.0/demos/agent",
+        "enabled": true,
+        "delayMs": 0
+      },
+      {
+        "command": "shelly-notifications",
+        "enabled": true,
+        "delayMs": 0
+      }
+    ]
+  },
+  "sidebar": {
+    "panels": {
+      "left": {
+        "tabs": [
+          {
+            "name": "AI",
+            "icon": "smart_toy",
+            "panels": [
+              "ai"
+            ]
+          },
+          {
+            "name": "Translator",
+            "icon": "translate",
+            "panels": [
+              "translator"
+            ]
+          }
+        ],
+        "active": 0
+      },
+      "right": {
+        "tabs": [
+          {
+            "name": "Controls",
+            "icon": "tune",
+            "panels": [
+              "systemButtons",
+              "quickSliders",
+              "quickToggles",
+              "networkDetail",
+              "media",
+              "notifications",
+              "calendar",
+              "systemInfo",
+              "screenTime",
+              "pomodoro",
+              "todo",
+              "notepad"
+            ]
+          }
+        ],
+        "active": 0
+      },
+      "shelf": [],
+      "known": [
+        "ai",
+        "notifications",
+        "media",
+        "translator",
+        "systemButtons",
+        "quickSliders",
+        "quickToggles",
+        "networkDetail",
+        "calendar",
+        "systemInfo",
+        "screenTime",
+        "pomodoro",
+        "todo",
+        "notepad"
+      ]
+    },
+    "networkFolded": true
+  },
+  "background": {
+    "wallpaperDir": "/home/ano/Pictures/hyprwallpapers",
+    "randomize": {
+      "enable": true,
+      "interval": 270
+    },
+    "wallpaperPath": "/home/ano/Pictures/hyprwallpapers/wallhaven-e7kpl8_1920x1080.png",
+    "picker": {
+      "livePreview": true,
+      "view": "fan",
+      "fanHubX": 0.06264241536458333,
+      "fanHubY": 0.5013069661458334
+    }
+  },
+  "anoSpot": {
+    "position": "top",
+    "enable": true,
+    "growInto": {
+      "calendar": true,
+      "mediaControls": true,
+      "controlPanel": true
+    },
+    "pillOnly": false,
+    "autoHide": "off"
+  },
+  "search": {
+    "recentApps": [
+      "anoshell-settings",
+      "pyradio",
+      "albert",
+      "nm-connection-editor",
+      "com.github.wwmm.easyeffects"
+    ],
+    "launchCounts": {
+      "com.github.wwmm.easyeffects": 1,
+      "nm-connection-editor": 1,
+      "albert": 1,
+      "pyradio": 1,
+      "anoshell-settings": 2
+    },
+    "style": "list"
+  },
+  "ai": {
+    "defaultEngine": "pi",
+    "defaultMode": "chat",
+    "showStats": false,
+    "defaultModel": "deepseek-v4.1-flash",
+    "tabs": [],
+    "piProgram": "pi-bolt"
+  },
+  "settings": {
+    "showAdvanced": false
+  },
+  "osd": {
+    "position": "bottom",
+    "timeout": 2000
+  },
+  "notifications": {
+    "history": {
+      "keepDays": 90
+    }
+  },
+  "lock": {
+    "screen": "default",
+    "statusRow": {
+      "enable": true
+    }
+  },
+  "revolver": {
+    "enable": false,
+    "actions": [
+      "lock",
+      "wallpaperPicker",
+      "nightLight",
+      "settings",
+      "restartShell",
+      "clipboard"
+    ]
+  },
+  "workspaceDisc": {
+    "enable": false,
+    "skin": "cog"
+  },
+  "pet": {
+    "kind": "duck",
+    "colors": {
+      "cat": "black",
+      "dog": "tuxedo",
+      "duck": "white"
+    },
+    "enable": false
+  },
+  "nightLight": {
+    "nightTemp": 4000,
+    "enable": true,
+    "schedule": "sun"
+  },
+  "scratchpad": {
+    "enable": true
+  },
+  "overview": {
+    "layout": "random"
+  },
+  "network": {
+    "panelStyle": "classic"
+  },
+  "kdeConnect": {
+    "enable": true
+  },
+  "reader": {
+    "enable": true
+  },
+  "audio": {
+    "easyEffects": {
+      "enable": true
+    }
+  },
+  "bar": {
+    "autoHide": {
+      "mode": "smart"
+    },
+    "workspaces": {
+      "hoverWindows": true
+    },
+    "weather": {
+      "alerts": {
+        "rain": true
+      }
+    }
+  },
+  "screenTime": {
+    "enable": true
+  },
+  "gameMode": {
+    "enable": true
+  },
+  "vpn": {
+    "providers": [
+      {
+        "name": "netbird",
+        "enabled": false
+      }
+    ]
+  },
+  "panelFamily": "ano"
+}

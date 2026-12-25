@@ -1,6 +1,6 @@
 [credential]
 	credentialStore = cache
-	helper = /usr/local/bin/git-credential-manager
+	helper = /usr/lib/git-core/git-credential-libsecret
 	cacheOptions = --timeout 3600
 [user]
 	name = Ano Rebel

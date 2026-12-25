@@ -1,8 +1,8 @@
 git:
   useConfig: true
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: diff-so-fancy
+      command: diff-so-fancy
 os:
   edit: "avim {{filename}}"
   editAtLine: "avim +{{line}} {{filename}}"

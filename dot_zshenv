@@ -14,10 +14,6 @@ PATH="$HOME/.duckdb/cli/latest:$PATH"
 PATH="$PATH:/usr/local/go/bin"
 PATH="$PATH:/usr/lib/dart/bin"
 
-# Claude Code fix
-#export CLAUDE_SHELL=/usr/bin/zsh
-#export CLAUDE_SHELL="${SHELL:-/usr/bin/zsh}"
-
 # Go
 export GOPATH="$HOME/go"
 PATH="$PATH:$GOPATH/bin"
@@ -28,6 +24,9 @@ PATH="$HOME/.cargo/bin:$PATH"
 # Bun
 export BUN_INSTALL="$HOME/.bun"
 PATH="$BUN_INSTALL/bin:$PATH"
+
+# nub
+export PATH="$HOME/.nub/bin:$PATH"
 
 # Deno
 export DENO_INSTALL="$HOME/.deno"
@@ -48,6 +47,5 @@ PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 
 # Misc
 export DOTNET_CLI_TELEMETRY_OPTOUT=true
-# export PATH="$PATH:/opt/mssql-tools18/bin"
 
 export PATH

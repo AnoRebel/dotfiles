@@ -16,3 +16,19 @@
 /* Import color-scheme from `colors` directory */
 
 @import "~/.config/rofi/themes/colors/onedark.rasi"
+
+/*
+ * The type-1 styles (e.g. style-7) reference British `*-colour` variable names,
+ * but the shared colour schemes above only define `background`, `foreground`,
+ * `selected`, `background-alt`, etc. An undefined @variable renders as fully
+ * TRANSPARENT in rofi — which is why style-7's window had no background at all
+ * (it only looked "translucent + blurred" because the compositor was blurring
+ * the transparent pixels). Alias the names so the theme resolves correctly.
+ */
+* {
+    background-colour:     @background;
+    foreground-colour:     @foreground;
+    border-colour:         @selected;
+    handle-colour:         @selected;
+    alternate-background:  @background-alt;
+}
